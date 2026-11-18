@@ -27,16 +27,15 @@
   }
 
   function shipping() {
-    const sub = subtotal();
-    return sub >= threshold || sub === 0 ? 0 : shippingFee;
+    return 0;
   }
 
   function codFee() {
-    return method === 'cod' ? codFeeSetting : 0;
+    return 0;
   }
 
   function total() {
-    return Math.max(0, subtotal() - discount + shipping() + codFee());
+    return Math.max(0, subtotal() - discount);
   }
 
   function showAlert(message) {
@@ -68,16 +67,14 @@
 
   function renderSummary() {
     const sub = subtotal();
-    const ship = shipping();
-    const cod = codFee();
+    const qtyCount = items.reduce((s, i) => s + Number(i.qty), 0);
     summaryRows.innerHTML = `
-      <div class="summary-row"><span>Subtotal (${items.reduce((s, i) => s + Number(i.qty), 0)} books)</span><span>${AG.money(sub)}</span></div>
+      <div class="summary-row"><span>Subtotal (${qtyCount} ebook${qtyCount === 1 ? '' : 's'})</span><span>${AG.money(sub)}</span></div>
       ${discount > 0 ? `<div class="summary-row discount"><span>Coupon ${AG.esc(couponCode)}</span><span>− ${AG.money(discount)}</span></div>` : ''}
-      <div class="summary-row"><span>Shipping</span><span>${ship === 0 ? '<strong style="color:var(--success)">FREE</strong>' : AG.money(ship)}</span></div>
-      ${cod > 0 ? `<div class="summary-row"><span>COD handling fee</span><span>${AG.money(cod)}</span></div>` : ''}
+      <div class="summary-row"><span>Delivery</span><span><strong style="color:var(--success)">Digital (Instant)</strong></span></div>
       <div class="summary-divider"></div>
       <div class="summary-total"><span>Total payable</span><strong>${AG.money(total())}</strong></div>
-      <p class="muted small" style="text-align:right;margin-top:4px">Inclusive of all taxes</p>`;
+      <p class="muted small" style="text-align:right;margin-top:4px">Inclusive of all taxes · No physical shipping</p>`;
 
     couponInput.value = couponCode;
     if (discount > 0) {
@@ -129,9 +126,9 @@
   }
 
   function selectMethod(value) {
-    method = value === 'cod' ? 'cod' : 'payu';
+    method = 'payu';
     document.querySelectorAll('[data-payment-option]').forEach((option) => {
-      option.classList.toggle('selected', option.dataset.paymentOption === method);
+      option.classList.toggle('selected', option.dataset.paymentOption === 'payu');
     });
     renderSummary();
   }
@@ -168,16 +165,19 @@
   }
 
   function buildCustomer() {
-    const value = (id) => String(document.getElementById(id).value || '').trim();
+    const value = (id) => {
+      const el = document.getElementById(id);
+      return el ? String(el.value || '').trim() : '';
+    };
     return {
       name: value('coName'),
       email: value('coEmail'),
-      phone: value('coPhone'),
-      address: value('coAddress'),
-      city: value('coCity'),
-      state: value('coState'),
-      pincode: value('coPincode').replace(/\D/g, ''),
-      notes: value('coNotes'),
+      phone: value('coPhone').replace(/\D/g, ''),
+      address: value('coAddress') || 'Digital Delivery',
+      city: value('coCity') || 'Digital',
+      state: value('coState') || 'Digital',
+      pincode: value('coPincode').replace(/\D/g, '') || '000000',
+      notes: value('coNotes') || 'Digital ebook order (no physical shipping)',
     };
   }
 
@@ -189,13 +189,10 @@
     if (customer.name.length < 2) errors.push({ id: 'coName', message: 'Please enter your full name.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i.test(customer.email)) errors.push({ id: 'coEmail', message: 'Please enter a valid email address.' });
     if (!/^\d{10,13}$/.test(customer.phone.replace(/\D/g, ''))) errors.push({ id: 'coPhone', message: 'Please enter a valid 10-digit mobile number.' });
-    if (customer.address.length < 10) errors.push({ id: 'coAddress', message: 'Please enter your complete address.' });
-    if (customer.city.length < 2) errors.push({ id: 'coCity', message: 'Please enter your city.' });
-    if (customer.state.length < 2) errors.push({ id: 'coState', message: 'Please enter your state.' });
-    if (!/^[1-9]\d{5}$/.test(customer.pincode)) errors.push({ id: 'coPincode', message: 'Please enter a valid 6-digit PIN code.' });
 
-    ['coName', 'coEmail', 'coPhone', 'coAddress', 'coCity', 'coState', 'coPincode'].forEach((id) => {
+    ['coName', 'coEmail', 'coPhone'].forEach((id) => {
       const input = document.getElementById(id);
+      if (!input) return;
       const field = input.closest('.field');
       if (field) field.classList.remove('error');
     });
@@ -203,6 +200,7 @@
     if (errors.length) {
       errors.forEach((error) => {
         const input = document.getElementById(error.id);
+        if (!input) return;
         const field = input.closest('.field');
         if (field) field.classList.add('error');
       });
@@ -305,11 +303,6 @@
     selectMethod('cod' === method ? 'cod' : 'payu');
 
     form.addEventListener('submit', submitOrder);
-
-    const notes = document.getElementById('coPincode');
-    notes.addEventListener('input', () => {
-      notes.value = notes.value.replace(/\D/g, '').slice(0, 6);
-    });
   }
 
   boot();

@@ -92,25 +92,18 @@
 
   function renderSummary() {
     const sub = subtotal();
-    const shipping = sub >= threshold || sub === 0 ? 0 : shippingFee;
+    const shipping = 0;
     const total = Math.max(0, sub - discount + shipping);
 
     summaryRows.innerHTML = `
-      <div class="summary-row"><span>Subtotal (${items.reduce((s, i) => s + i.qty, 0)} books)</span><span>${AG.money(sub)}</span></div>
+      <div class="summary-row"><span>Subtotal (${items.reduce((s, i) => s + i.qty, 0)} ebook${items.reduce((s, i) => s + i.qty, 0) === 1 ? '' : 's'})</span><span>${AG.money(sub)}</span></div>
       ${discount > 0 ? `<div class="summary-row discount"><span>Coupon ${AG.esc(couponCode)}</span><span>− ${AG.money(discount)}</span></div>` : ''}
-      <div class="summary-row"><span>Shipping</span><span>${shipping === 0 ? '<strong style="color:var(--success)">FREE</strong>' : AG.money(shipping)}</span></div>
+      <div class="summary-row"><span>Delivery</span><span><strong style="color:var(--success)">Digital (Instant)</strong></span></div>
       <div class="summary-divider"></div>
       <div class="summary-total"><span>Total</span><strong>${AG.money(total)}</strong></div>
-      <p class="muted small" style="text-align:right;margin-top:4px">Inclusive of all taxes</p>`;
+      <p class="muted small" style="text-align:right;margin-top:4px">Inclusive of all taxes · No physical shipping</p>`;
 
-    if (threshold > 0 && sub > 0 && sub < threshold) {
-      const remaining = threshold - sub;
-      freeShipMeter.hidden = false;
-      freeShipText.innerHTML = `Add <strong>${AG.money(remaining)}</strong> more for free shipping`;
-      freeShipBar.style.width = `${Math.min(100, (sub / threshold) * 100)}%`;
-    } else {
-      freeShipMeter.hidden = true;
-    }
+    freeShipMeter.hidden = true;
 
     if (couponCode && discount > 0) {
       couponHint.innerHTML = `✓ <strong>${AG.esc(couponCode)}</strong> applied — you saved ${AG.money(discount)}.`;

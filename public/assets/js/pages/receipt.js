@@ -57,14 +57,10 @@
     if (order.payment_status === 'paid') return { label: 'Paid', cls: '' };
     if (order.payment_status === 'failed') return { label: 'Failed', cls: 'failed' };
     if (order.payment_status === 'refunded') return { label: 'Refunded', cls: 'pending' };
-    if (order.payment_method === 'cod') return { label: 'COD', cls: 'pending' };
     return { label: 'Pending', cls: 'pending' };
   }
 
   function paymentLabel(order) {
-    if (order.payment_method === 'cod') {
-      return order.payment_status === 'paid' ? 'Cash on Delivery (collected)' : 'Cash on Delivery';
-    }
     return `Online · PayU${order.payu_txnid ? ` · ${order.payu_txnid}` : ''}`;
   }
 
@@ -82,7 +78,14 @@
     stampEl.textContent = stamp.label;
     stampEl.className = `invoice-stamp ${stamp.cls}`.trim();
 
-    document.getElementById('invoiceCustomer').innerHTML = `
+    const isDigital = String(order.address || '').toLowerCase().includes('digital') || String(order.city || '').toLowerCase() === 'digital';
+    document.getElementById('invoiceCustomer').innerHTML = isDigital
+      ? `
+      <strong>${AG.esc(order.customer_name)}</strong><br>
+      ${AG.esc(order.email)}<br>
+      ${AG.esc(order.phone)}<br>
+      <span class="muted small">Digital delivery (no physical shipping)</span>`
+      : `
       <strong>${AG.esc(order.customer_name)}</strong><br>
       ${AG.esc(order.address)}<br>
       ${AG.esc(order.city)}, ${AG.esc(order.state)} ${AG.esc(order.pincode)}<br>
@@ -103,7 +106,7 @@
         <tr>
           <td>
             <div class="item-name">${AG.esc(item.title)}</div>
-            <div class="item-sub">${AG.esc(item.slug)} · Colour colouring book</div>
+            <div class="item-sub">${AG.esc(item.slug)} · Printable colouring ebook (PDF)</div>
           </td>
           <td class="num">${money(item.price)}</td>
           <td class="num">${item.qty}</td>
@@ -115,19 +118,16 @@
     document.getElementById('invoiceTotals').innerHTML = `
       <div class="row"><span>Subtotal</span><span>${money(order.subtotal)}</span></div>
       ${Number(order.discount) > 0 ? `<div class="row"><span>Coupon discount ${order.coupon_code ? `(${AG.esc(order.coupon_code)})` : ''}</span><span>− ${money(order.discount)}</span></div>` : ''}
-      <div class="row"><span>Shipping</span><span>${Number(order.shipping) === 0 ? 'FREE' : money(order.shipping)}</span></div>
-      ${Number(order.cod_fee) > 0 ? `<div class="row"><span>COD handling fee</span><span>${money(order.cod_fee)}</span></div>` : ''}
+      <div class="row"><span>Delivery</span><span><strong style="color:var(--success)">Digital (Instant)</strong></span></div>
       <div class="row total"><span>Total</span><span>${money(order.total)}</span></div>`;
 
     const paidNote = document.getElementById('invoicePaidNote');
     if (order.payment_status === 'paid') {
-      paidNote.innerHTML = `<p class="alert alert-success" style="margin-top:18px;display:block"><strong>Payment received.</strong> ${order.payment_method === 'cod' ? 'Cash collected on delivery.' : `Thank you — your online payment of ${money(order.total)} has been confirmed.`}</p>`;
+      paidNote.innerHTML = `<p class="alert alert-success" style="margin-top:18px;display:block"><strong>Payment received.</strong> Thank you — your online payment of ${money(order.total)} has been confirmed. You can access your digital ebook from the order details and the email sent to you.</p>`;
     } else if (order.status === 'cancelled') {
-      paidNote.innerHTML = '<p class="alert alert-error" style="margin-top:18px;display:block"><strong>This order was cancelled.</strong> If money was deducted, it will be refunded to the original payment method as per our refund policy.</p>';
-    } else if (order.payment_method === 'cod') {
-      paidNote.innerHTML = `<p class="alert alert-info" style="margin-top:18px;display:block"><strong>Cash on Delivery.</strong> Please keep ${money(order.total)} ready at the time of delivery.</p>`;
+      paidNote.innerHTML = '<p class="alert alert-error" style="margin-top:18px;display:block"><strong>This order was cancelled.</strong> If money was deducted and your order qualifies, it will be refunded to the original payment method as per our refund policy.</p>';
     } else {
-      paidNote.innerHTML = `<p class="alert alert-info" style="margin-top:18px;display:block"><strong>Payment pending.</strong> <a href="/payment?order=${encodeURIComponent(order.order_no)}&key=${encodeURIComponent(key)}">Complete your payment securely →</a></p>`;
+      paidNote.innerHTML = `<p class="alert alert-info" style="margin-top:18px;display:block"><strong>Payment pending.</strong> <a href="/payment?order=${encodeURIComponent(order.order_no)}&key=${encodeURIComponent(key)}">Complete your secure payment to get instant digital access →</a></p>`;
     }
 
     document.getElementById('receiptTimeline').innerHTML = order.timeline
@@ -140,8 +140,14 @@
       )
       .join('');
 
-    document.getElementById('receiptAddress').innerHTML = `
-      <strong>Delivery address</strong><br>
+    document.getElementById('receiptAddress').innerHTML = isDigital
+      ? `
+      <strong>Customer details</strong><br>
+      ${AG.esc(order.customer_name)} · ${AG.esc(order.phone)}<br>
+      ${AG.esc(order.email)}<br>
+      <span class="muted small">Digital ebook purchase — no physical shipping address.</span>`
+      : `
+      <strong>Delivery details</strong><br>
       ${AG.esc(order.customer_name)} · ${AG.esc(order.phone)}<br>
       ${AG.esc(order.address)}, ${AG.esc(order.city)}, ${AG.esc(order.state)} ${AG.esc(order.pincode)}`;
 

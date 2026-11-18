@@ -41,7 +41,7 @@
     result.hidden = false;
 
     document.getElementById('trackOrderNo').textContent = order.order_no;
-    document.getElementById('trackPlaced').textContent = `Placed on ${dt(order.created_at)} · ${order.items.reduce((sum, item) => sum + item.qty, 0)} book(s)`;
+    document.getElementById('trackPlaced').textContent = `Placed on ${dt(order.created_at)} · ${order.items.reduce((sum, item) => sum + item.qty, 0)} ebook(s)`;
     const badge = document.getElementById('trackStatus');
     badge.textContent = order.status_label;
     badge.className = `status-badge ${order.status}`;
@@ -71,8 +71,15 @@
         <span>Order total</span><span>${AG.money(order.total)}</span>
       </div>`;
 
-    document.getElementById('trackAddress').innerHTML = `
-      <strong>Delivering to</strong><br>
+    const isDigital = String(order.address || '').toLowerCase().includes('digital') || String(order.city || '').toLowerCase() === 'digital';
+    document.getElementById('trackAddress').innerHTML = isDigital
+      ? `
+      <strong>Customer details</strong><br>
+      ${AG.esc(order.customer_name)} · ${AG.esc(order.phone)}<br>
+      ${AG.esc(order.email || '')}<br>
+      <span class="muted small">Digital product — no physical shipping address required.</span>`
+      : `
+      <strong>Delivery details</strong><br>
       ${AG.esc(order.customer_name)} · ${AG.esc(order.phone)}<br>
       ${AG.esc(order.address)}, ${AG.esc(order.city)}, ${AG.esc(order.state)} ${AG.esc(order.pincode)}`;
 

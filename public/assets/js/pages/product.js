@@ -15,19 +15,19 @@
       name: 'Ananya S.',
       city: 'Agra',
       initials: 'AS',
-      text: 'The paper quality genuinely surprised me. Fine-liners, gel pens, even a light watercolour wash — no ghosting on the next page. The illustrations are gorgeous.',
+      text: 'I received the PDF instantly and the download quality is excellent. The 300 DPI line art printed crisp and clear at home on A4 sheets.',
     },
     {
       name: 'Rohit K.',
       city: 'Pune',
       initials: 'RK',
-      text: 'Bought this as a gift and ended up ordering one for myself. Clean lines, lovely detail and it lies flat while you work. Exactly what a colouring book should be.',
+      text: 'Loved how quick the access was. I printed a few pages right away and it’s great to know I can reprint my favourite pages anytime.',
     },
     {
       name: 'Meera P.',
       city: 'Mumbai',
       initials: 'MP',
-      text: 'My evening ritual now: chai, a podcast and one page. The designs hit that sweet spot between relaxing and interesting. Already eyeing my next Arts Book book.',
+      text: 'Beautiful designs and very clean printable pages. The instant PDF delivery made it super convenient, and the print quality looks professional.',
     },
   ];
 
@@ -136,7 +136,7 @@
     $('productMrp').textContent = AG.money(product.mrp);
     $('productOff').textContent = product.discount ? `Save ${product.discount}%` : 'Studio price';
     $('productDesc').textContent = product.description;
-    $('productPages').textContent = `${product.pages} pages`;
+    $('productPages').textContent = `${product.pages} A4 pages`;
     $('productAge').textContent = product.age_group;
     $('skuText').textContent = `SKU AG-${pad(product.id)}`;
 
@@ -144,12 +144,9 @@
     stockPill.classList.remove('low', 'out');
     if (product.stock <= 0) {
       stockPill.classList.add('out');
-      stockPill.textContent = 'Sold out';
-    } else if (product.stock <= 10) {
-      stockPill.classList.add('low');
-      stockPill.textContent = `Only ${product.stock} left in stock`;
+      stockPill.textContent = 'Unavailable';
     } else {
-      stockPill.textContent = 'In stock · ready to ship';
+      stockPill.textContent = 'Instant digital download';
     }
 
     const addBtn = $('addToCartBtn');
@@ -265,24 +262,8 @@
   }
 
   function initPincode() {
-    $('pincodeForm').addEventListener('submit', (event) => {
-      event.preventDefault();
-      const input = $('pincodeInput');
-      const result = $('pincodeResult');
-      const value = input.value.replace(/\D/g, '').slice(0, 6);
-      input.value = value;
-      if (!/^[1-9]\d{5}$/.test(value)) {
-        result.textContent = 'Please enter a valid 6-digit Indian pincode.';
-        result.style.color = 'var(--danger)';
-        return;
-      }
-      const days = 3 + (Number(value.slice(-1)) % 4);
-      const date = new Date();
-      date.setDate(date.getDate() + days);
-      const label = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(date);
-      result.innerHTML = `✓ Delivering to <strong>${value}</strong> by <strong>${label}</strong> · COD available · Free shipping above {{FREE_SHIPPING}}`;
-      result.style.color = 'var(--success)';
-    });
+    const form = $('pincodeForm');
+    if (!form) return;
   }
 
   function initLightbox() {

@@ -61,30 +61,30 @@ const MIME = {
 
 const PAGE_META = {
   index: {
-    title: 'Arts Book — Premium Colouring Books for Every Artist',
-    description: 'Shop beautifully illustrated colouring books for adults and kids. Mandalas, animals, florals, travel and festive designs. Free shipping above ₹499, COD available.',
+    title: 'ArtsBook — Printable Colouring Ebooks (Instant Digital Download)',
+    description: 'Shop high-resolution printable colouring ebooks for kids and adults. Instant PDF download, 300 DPI A4 pages, and secure online payments.',
   },
   shop: {
-    title: 'Shop All Colouring Books — Arts Book',
-    description: 'Browse 50+ premium colouring books. Filter by category, price, rating and availability. Find your next creative escape.',
+    title: 'Shop Printable Colouring Ebooks — ArtsBook',
+    description: 'Browse printable colouring ebooks. Instant digital download, high-resolution A4 PDF pages, and secure online checkout.',
   },
   product: {
-    title: 'Colouring Book — Arts Book',
-    description: 'Premium colouring book with thick, bleed-resistant pages. See inside pages and order online with COD or secure payment.',
+    title: 'Printable Colouring Ebook — ArtsBook',
+    description: 'Instant-download printable colouring ebook (high-resolution A4 PDF). Preview pages and get instant access after secure payment.',
   },
-  cart: { title: 'Your Cart — Arts Book', description: 'Review your Arts Book colouring books and proceed to checkout.' },
-  checkout: { title: 'Secure Checkout — Arts Book', description: 'Complete your order with Cash on Delivery or secure online payment.' },
-  payment: { title: 'Payment — Arts Book', description: 'Complete your Arts Book order securely.' },
-  receipt: { title: 'Order Receipt — Arts Book', description: 'Your Arts Book order receipt and invoice.' },
-  track: { title: 'Track Your Order — Arts Book', description: 'Track your Arts Book order with your order number and registered phone number.' },
-  about: { title: 'Our Story — Arts Book', description: 'Arts Book is an Indian studio making beautiful colouring books for calm, creativity and connection.' },
-  contact: { title: 'Contact Arts Book', description: 'Get in touch with Arts Book for orders, bulk gifting, collaborations and support.' },
-  faq: { title: 'Frequently Asked Questions — Arts Book', description: 'Answers about shipping, payments, returns, paper quality and bulk orders.' },
-  terms: { title: 'Terms & Conditions — Arts Book', description: 'Terms and conditions for shopping with Arts Book.' },
-  privacy: { title: 'Privacy Policy — Arts Book', description: 'How Arts Book collects, uses and protects your personal information.' },
-  shipping: { title: 'Shipping Policy — Arts Book', description: 'Arts Book shipping timelines, charges and delivery information.' },
-  refund: { title: 'Return, Refund & Cancellation Policy — Arts Book', description: 'Arts Book cancellation policy (24 hours) and return & refund policy (7 days) with refund mode and timeline.' },
-  notfound: { title: 'Page Not Found — Arts Book', description: 'The page you were looking for could not be found.' },
+  cart: { title: 'Your Cart — ArtsBook', description: 'Review your ArtsBook printable ebooks and proceed to secure checkout.' },
+  checkout: { title: 'Secure Checkout — ArtsBook', description: 'Complete your order with secure online payment and get instant digital access.' },
+  payment: { title: 'Payment — ArtsBook', description: 'Complete your ArtsBook order securely and access your digital download.' },
+  receipt: { title: 'Order Receipt — ArtsBook', description: 'Your ArtsBook order receipt and digital access details.' },
+  track: { title: 'My Downloads — ArtsBook', description: 'Access your ArtsBook digital ebook downloads with your order number and registered phone number.' },
+  about: { title: 'Our Story — ArtsBook', description: 'ArtsBook is an Indian digital colouring studio offering instant-download printable colouring ebooks for kids and adults.' },
+  contact: { title: 'Contact ArtsBook', description: 'Get in touch with ArtsBook for order help, download access, bulk enquiries and support.' },
+  faq: { title: 'Frequently Asked Questions — ArtsBook', description: 'Answers about instant downloads, printable PDF quality, payments, refunds and access.' },
+  terms: { title: 'Terms & Conditions — ArtsBook', description: 'Terms and conditions for purchasing digital printable ebooks from ArtsBook.' },
+  privacy: { title: 'Privacy Policy — ArtsBook', description: 'How ArtsBook collects, uses and protects your personal information.' },
+  shipping: { title: 'Digital Delivery Policy — ArtsBook', description: 'How ArtsBook delivers instant digital ebook downloads via email and dashboard access.' },
+  refund: { title: 'Return, Refund & Cancellation Policy — ArtsBook', description: 'ArtsBook digital goods refund policy: refunds apply only if a file is corrupted or undelivered.' },
+  notfound: { title: 'Page Not Found — ArtsBook', description: 'The page you were looking for could not be found.' },
 };
 
 const NAV_COUNT = 0;
@@ -439,11 +439,11 @@ function orderPayload(order, includeSettings = false) {
 
 function buildTimeline(order) {
   const stages = [
-    { key: 'placed', label: 'Order placed', detail: 'We received your order.' },
-    { key: 'confirmed', label: 'Confirmed', detail: 'Your order is confirmed and being prepared.' },
-    { key: 'packed', label: 'Packed', detail: 'Your books are packed with care.' },
-    { key: 'shipped', label: 'Shipped', detail: 'Handed over to our delivery partner.' },
-    { key: 'delivered', label: 'Delivered', detail: 'Enjoy your new colouring books!' },
+    { key: 'placed', label: 'Order placed', detail: 'We received your order details.' },
+    { key: 'confirmed', label: 'Payment confirmed', detail: 'Your payment is confirmed.' },
+    { key: 'packed', label: 'Access prepared', detail: 'Your digital download access is being prepared.' },
+    { key: 'shipped', label: 'Download ready', detail: 'Your printable PDF is ready via email and dashboard access.' },
+    { key: 'delivered', label: 'Access available', detail: 'Enjoy your printable colouring ebook — reprint anytime for personal use.' },
   ];
   const current = stages.findIndex((s) => s.key === order.status);
   if (order.status === 'cancelled') {
@@ -571,20 +571,16 @@ async function handleApi(req, res, url) {
       name: String(c.name || '').trim().slice(0, 100),
       email: String(c.email || '').trim().toLowerCase().slice(0, 160),
       phone: String(c.phone || '').trim().slice(0, 20),
-      address: String(c.address || '').trim().slice(0, 500),
-      city: String(c.city || '').trim().slice(0, 80),
-      state: String(c.state || '').trim().slice(0, 80),
-      pincode: String(c.pincode || '').trim().slice(0, 10),
-      notes: String(c.notes || '').trim().slice(0, 500),
+      address: String(c.address || 'Digital Delivery').trim().slice(0, 500) || 'Digital Delivery',
+      city: String(c.city || 'Digital').trim().slice(0, 80) || 'Digital',
+      state: String(c.state || 'Digital').trim().slice(0, 80) || 'Digital',
+      pincode: String(c.pincode || '000000').trim().slice(0, 10) || '000000',
+      notes: String(c.notes || 'Digital ebook order (no physical shipping)').trim().slice(0, 500),
     };
-    const paymentMethod = body.payment_method === 'payu' ? 'payu' : 'cod';
+    const paymentMethod = 'payu';
     if (customer.name.length < 2) return sendJson(res, 400, { ok: false, error: 'Please enter your full name.' });
     if (!isEmail(customer.email)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid email address.' });
     if (!isPhone(customer.phone)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid 10-digit phone number.' });
-    if (customer.address.length < 10) return sendJson(res, 400, { ok: false, error: 'Please enter your complete delivery address.' });
-    if (customer.city.length < 2) return sendJson(res, 400, { ok: false, error: 'Please enter your city.' });
-    if (customer.state.length < 2) return sendJson(res, 400, { ok: false, error: 'Please enter your state.' });
-    if (!/^\d{5,6}$/.test(customer.pincode)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid pincode.' });
 
     const order = createOrder({
       customer,
@@ -600,8 +596,8 @@ async function handleApi(req, res, url) {
       payment_method: paymentMethod,
       receipt_key: key,
       receipt_url: `/receipt/${order.orderNo}?key=${key}`,
-      payment_url: paymentMethod === 'payu' ? `/payment?order=${order.orderNo}&key=${key}` : `/receipt/${order.orderNo}?key=${key}`,
-      message: paymentMethod === 'cod' ? 'Order placed. Please keep the exact amount ready for delivery.' : 'Order created. Please complete payment.',
+      payment_url: `/payment?order=${order.orderNo}&key=${key}`,
+      message: 'Order created. Please complete secure payment to get instant digital access.',
     });
   }
 

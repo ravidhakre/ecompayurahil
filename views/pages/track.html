@@ -4,11 +4,11 @@
   <section class="page-head">
     <div class="container">
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="/">Home</a><span class="sep">/</span><span aria-current="page">Track order</span>
+        <a href="/">Home</a><span class="sep">/</span><span aria-current="page">My Downloads</span>
       </nav>
-      <span class="eyebrow">Where is my parcel?</span>
-      <h1>Track your<br>order.</h1>
-      <p class="lead">Enter your order number and the phone number used at checkout. We will show you exactly where your books are.</p>
+      <span class="eyebrow">Access your ebook</span>
+      <h1>My Downloads.</h1>
+      <p class="lead">Enter your order number and the phone number used at checkout to view your order details and access your digital ebook purchase.</p>
     </div>
   </section>
 
@@ -19,15 +19,16 @@
           <form class="track-form" id="trackForm">
             <div class="field">
               <label for="trackOrder">Order number</label>
-              <input id="trackOrder" name="order" type="text" placeholder="AG2600012345" autocomplete="off" required>
+              <input id="trackOrder" name="order" type="text" placeholder="AB2600012345" autocomplete="off" required>
             </div>
             <div class="field">
               <label for="trackPhone">Phone number</label>
               <input id="trackPhone" name="phone" type="tel" inputmode="numeric" maxlength="13" placeholder="10-digit mobile number" autocomplete="tel" required>
             </div>
-            <button class="btn btn-ink" type="submit" id="trackBtn">Track order</button>
+            <button class="btn btn-ink" type="submit" id="trackBtn">Access my downloads</button>
           </form>
-          <p class="muted small" style="margin-top:14px">You can find your order number in the confirmation email. Need help? <a href="/contact" style="text-decoration:underline">Contact the studio</a>.</p>
+          <p class="muted small" style="margin-top:14px">You can find your order number in your confirmation email/receipt. Need help? <a href="/contact" style="text-decoration:underline">Contact the studio</a>.</p>
+          <div class="callout" style="margin-top:14px"><strong>Note:</strong> This is a digital downloadable PDF product. No physical book will be shipped. Print on standard A4 sheets.</div>
         </div>
 
         <div class="alert alert-error" id="trackError" role="alert" hidden></div>
@@ -49,9 +50,9 @@
             <div class="track-address" id="trackAddress"></div>
 
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
-              <a class="btn btn-ink btn-sm" id="trackReceipt" href="#">View receipt</a>
-              <a class="btn btn-outline btn-sm" href="/shop">Shop more books</a>
-              <a class="btn btn-outline btn-sm" href="https://wa.me/{{WHATSAPP}}?text=Hi%20Arts%20Book%2C%20I%20need%20help%20with%20my%20order" target="_blank" rel="noopener">Ask on WhatsApp</a>
+              <a class="btn btn-ink btn-sm" id="trackReceipt" href="#">View receipt &amp; access</a>
+              <a class="btn btn-outline btn-sm" href="/shop">Shop more ebooks</a>
+              <a class="btn btn-outline btn-sm" href="https://wa.me/{{WHATSAPP}}?text=Hi%20ArtsBook%2C%20I%20need%20help%20with%20my%20digital%20download" target="_blank" rel="noopener">Ask on WhatsApp</a>
             </div>
           </div>
         </div>
