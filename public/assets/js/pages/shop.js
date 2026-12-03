@@ -140,12 +140,12 @@
     const lead = document.getElementById('shopLead');
     const statLabel = document.getElementById('shopStatLabel');
     const metaNote = document.getElementById('shopMetaNote');
-    const isDigitalRead = state.category === 'digital-read';
+    const isDigitalPad = state.category === 'digital-pad';
 
-    if (isDigitalRead) {
-      document.title = 'Digital Read — Arts Book';
-      if (eyebrow) eyebrow.textContent = 'Digital Read · Physical Devices';
-      if (heading) heading.innerHTML = 'Digital Read<br>collection.';
+    if (isDigitalPad) {
+      document.title = 'Digital Pad — Arts Book';
+      if (eyebrow) eyebrow.textContent = 'Digital Pad · Physical Devices';
+      if (heading) heading.innerHTML = 'Digital Pad<br>collection.';
       if (lead) lead.textContent = 'Flagship tablets and ultra-compact AI smart devices crafted for digital reading, sketching and everyday productivity. Free Express Shipping (5–7 Days) · 7-Day Returns.';
       if (statLabel) statLabel.textContent = data.total === 1 ? 'device available' : 'devices available';
       if (metaNote) metaNote.textContent = 'Physical delivery · Free Shipping (5–7 Days) · PayU & COD';
@@ -153,9 +153,9 @@
       document.title = 'Shop — Arts Book';
       if (eyebrow) eyebrow.textContent = 'The library';
       if (heading) heading.innerHTML = 'Find your next<br>creative escape.';
-      if (lead) lead.textContent = 'Filter by collection, price or rating. Browse our instant-download printable colouring ebooks and Digital Read devices.';
+      if (lead) lead.textContent = 'Filter by collection, price or rating. Browse our instant-download printable colouring ebooks and Digital Pad devices.';
       if (statLabel) statLabel.textContent = data.total === 1 ? 'product in view' : 'products in view';
-      if (metaNote) metaNote.textContent = 'Printable ebooks (instant PDF) & Digital Read (free shipping)';
+      if (metaNote) metaNote.textContent = 'Printable ebooks (instant PDF) & Digital Pad (free shipping)';
     }
   }
 
@@ -165,7 +165,7 @@
     document.querySelectorAll('[data-total-books]').forEach((el) => {
       el.textContent = data.total;
     });
-    const unit = state.category === 'digital-read' ? 'products' : 'items';
+    const unit = state.category === 'digital-pad' ? 'products' : 'items';
     if (resultsCount) {
       resultsCount.textContent =
         data.total === 0

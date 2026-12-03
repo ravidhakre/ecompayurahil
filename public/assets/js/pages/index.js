@@ -132,7 +132,7 @@
 
   async function loadProducts() {
     const calls = [
-      AG.api('/api/products?category=digital-read&limit=4').then((data) => {
+      AG.api('/api/products?category=digital-pad&limit=4').then((data) => {
         renderGrid('digitalReadGrid', data.products);
       }),
       AG.api('/api/products?sort=curated&limit=8').then((data) => {

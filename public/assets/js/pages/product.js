@@ -252,7 +252,7 @@
       if (d.intro_paragraph) {
         parts.push(`
           <div class="phys-overview-banner">
-            <span class="eyebrow">${AG.esc(d.brand || 'Digital Read')} · Overview</span>
+            <span class="eyebrow">${AG.esc(d.brand || 'Digital Pad')} · Overview</span>
             <h2>${AG.esc(d.subtitle || product.title)}</h2>
             <p>${AG.esc(d.intro_paragraph)}</p>
           </div>`);
@@ -396,8 +396,8 @@
 
     const relatedLink = $('relatedLink');
     if (relatedLink) {
-      relatedLink.href = '/shop?category=digital-read';
-      relatedLink.textContent = 'Explore Digital Read →';
+      relatedLink.href = '/shop?category=digital-pad';
+      relatedLink.textContent = 'Explore Digital Pad →';
     }
   }
 

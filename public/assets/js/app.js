@@ -383,7 +383,7 @@
       '/track-order': 'track',
     };
     let active = activeMap[path] || (path === '/' ? 'home' : '');
-    if (path === '/shop' && AG.query('category') === 'digital-read') active = 'digital-read';
+    if (path === '/shop' && AG.query('category') === 'digital-pad') active = 'digital-pad';
     else if (path === '/shop' && AG.query('sort') === 'newest') active = 'new';
     document.querySelectorAll('[data-nav]').forEach((link) => {
       link.classList.toggle('active', link.dataset.nav === active);
