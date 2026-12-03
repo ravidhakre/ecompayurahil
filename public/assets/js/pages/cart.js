@@ -132,7 +132,7 @@
         reassurance.innerHTML = `
           <div class="cr-item"><span aria-hidden="true">🚚</span><div><strong>Express Delivery (5–7 Days)</strong><span>Free tracked shipping across India</span></div></div>
           <div class="cr-item"><span aria-hidden="true">↩</span><div><strong>7-Day Easy Returns</strong><span>Hassle-free support on physical orders</span></div></div>
-          <div class="cr-item"><span aria-hidden="true">🔒</span><div><strong>100% Secure Checkout</strong><span>PayU Online (UPI · Cards) &amp; COD</span></div></div>`;
+          <div class="cr-item"><span aria-hidden="true">🔒</span><div><strong>100% Secure Checkout</strong><span>PayU Online (UPI · Cards · NetBanking)</span></div></div>`;
       }
       if (secureSpan) secureSpan.textContent = 'Secure encrypted checkout · Free tracked delivery';
       if (summaryNote) {

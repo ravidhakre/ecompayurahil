@@ -196,7 +196,14 @@
         <button class="btn btn-accent btn-lg" type="submit" id="payuSubmit">Proceed to PayU <span aria-hidden="true">→</span></button>
         <a class="btn btn-outline" href="/cart">Back to cart</a>
       </form>
-      <p class="muted small" style="text-align:center;margin-top:14px">Clicking the button opens PayU's ${esc(data.mode || 'secure')} payment page.</p>`;
+      <p class="muted small" style="text-align:center;margin-top:14px">Connecting to PayU's ${esc(data.mode || 'secure')} payment page…</p>`;
+
+    const payuForm = document.getElementById('payuForm');
+    if (payuForm) {
+      setTimeout(() => {
+        try { payuForm.submit(); } catch (_) {}
+      }, 650);
+    }
   }
 
   initiate();

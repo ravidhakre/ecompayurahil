@@ -4,6 +4,26 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+
+// Load local .env file if present (never committed to git; Vercel uses dashboard env vars)
+try {
+  const envPath = path.join(__dirname, '.env');
+  if (fs.existsSync(envPath)) {
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq === -1) continue;
+      const k = trimmed.slice(0, eq).trim();
+      let v = trimmed.slice(eq + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+        v = v.slice(1, -1);
+      }
+      if (k && process.env[k] === undefined) process.env[k] = v;
+    }
+  }
+} catch (_) {}
 const {
   db,
   seeded,
@@ -129,9 +149,7 @@ const NAV_COUNT = 0;
 function applyTokens(html, extra = {}) {
   const s = getSettings();
   const publicSettings = getPublicSettings();
-  const mapEmbed = s.map_embed
-    ? `<iframe class="map-frame" src="${escapeHtml(s.map_embed)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Arts Book studio location"></iframe>`
-    : `<div class="map-placeholder"><div class="map-pin">◉</div><strong>Studio map coming soon</strong><span>Our exact location will be shared here shortly. Call or email us for directions.</span></div>`;
+  const mapEmbed = '';
 
   const tokens = {
     STORE_NAME: s.store_name,
@@ -403,8 +421,8 @@ function priceOrder(rawItems, couponCode, paymentMethod, settings = getSettings(
   const { code, discount } = calculateCoupon(subtotal, couponCode);
   const threshold = Number(settings.free_shipping_threshold) || 0;
   const shipping = hasPhysical ? (subtotal >= threshold ? 0 : Number(settings.shipping_fee) || 0) : 0;
-  const codFee = hasPhysical && paymentMethod === 'cod' ? Number(settings.cod_fee) || 0 : 0;
-  const total = Math.max(0, subtotal - discount + shipping + codFee);
+  const codFee = 0;
+  const total = Math.max(0, subtotal - discount + shipping);
 
   return { items, subtotal, discount, couponCode: code, shipping, codFee, total, hasPhysical, hasDigital };
 }
@@ -514,7 +532,7 @@ function buildTimeline(order, physical = false) {
   const stages = physical
     ? [
         { key: 'placed', label: 'Order placed', detail: 'We received your shipping order details.' },
-        { key: 'confirmed', label: 'Order confirmed', detail: order.payment_method === 'cod' ? 'Your Cash on Delivery order is confirmed.' : 'Your payment is confirmed and order is queued for dispatch.' },
+        { key: 'confirmed', label: 'Order confirmed', detail: 'Your online payment is confirmed and your order is queued for dispatch.' },
         { key: 'packed', label: 'Packed & quality checked', detail: 'Your item has been inspected and safely packed.' },
         { key: 'shipped', label: 'Shipped via courier', detail: 'Your parcel is on the way to your delivery address (5–7 business days).' },
         { key: 'delivered', label: 'Delivered', detail: 'Delivered safely to your doorstep. Thank you for shopping with Arts Book!' },
@@ -657,12 +675,11 @@ async function handleApi(req, res, url) {
   if (p === '/api/orders' && method === 'POST') {
     const body = await readJson(req);
     const c = body.customer || {};
-    const requestedMethod = String(body.payment_method || 'payu').toLowerCase() === 'cod' ? 'cod' : 'payu';
+    const paymentMethod = 'payu';
 
-    // Determine whether this order includes physical goods before validating address & payment method
-    const preview = priceOrder(body.items, body.coupon_code, requestedMethod, getSettings());
+    // Determine whether this order includes physical goods before validating shipping address
+    const preview = priceOrder(body.items, body.coupon_code, paymentMethod, getSettings());
     const needsShipping = preview.hasPhysical;
-    const paymentMethod = needsShipping && !preview.hasDigital && requestedMethod === 'cod' ? 'cod' : 'payu';
 
     const landmark = String(c.landmark || '').trim().slice(0, 140);
     const rawAddress = String(c.address || '').trim();
@@ -708,7 +725,7 @@ async function handleApi(req, res, url) {
     });
     const key = auth.receiptKey(order.orderNo);
     const receiptUrl = `/receipt/${order.orderNo}?key=${key}`;
-    const paymentUrl = paymentMethod === 'payu' ? `/payment?order=${order.orderNo}&key=${key}` : null;
+    const paymentUrl = `/payment?order=${order.orderNo}&key=${key}`;
     return sendJson(res, 201, {
       ok: true,
       order_no: order.orderNo,
@@ -718,11 +735,9 @@ async function handleApi(req, res, url) {
       receipt_key: key,
       receipt_url: receiptUrl,
       payment_url: paymentUrl,
-      message: paymentMethod === 'cod'
-        ? 'Order placed! Your shipment is confirmed for Cash on Delivery.'
-        : needsShipping
-          ? 'Order created. Complete secure payment via PayU to confirm dispatch.'
-          : 'Order created. Please complete secure payment to get instant digital access.',
+      message: needsShipping
+        ? 'Order created. Complete secure payment via PayU to confirm dispatch.'
+        : 'Order created. Please complete secure payment to get instant digital access.',
     });
   }
 
@@ -774,8 +789,11 @@ async function handleApi(req, res, url) {
         phone: order.phone,
       });
     }
-    const request = payu.buildRequest(order, items);
-    return sendJson(res, 200, { ok: true, demo: false, mode: payu.PAYU_MODE, ...request });
+    const proto = String(req.headers['x-forwarded-proto'] || (process.env.VERCEL ? 'https' : 'http')).split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000').split(',')[0].trim();
+    const requestBaseUrl = `${proto}://${host}`;
+    const request = payu.buildRequest(order, items, requestBaseUrl);
+    return sendJson(res, 200, { ok: true, demo: false, ...request });
   }
 
   if (p === '/api/payu/demo' && method === 'POST') {
@@ -1314,7 +1332,12 @@ async function handleRequest(req, res) {
   // Temporary diagnostics endpoint (helps debug serverless boot issues).
   if (pathname === '/diag') {
     const os = require('node:os');
-    const info = { node: process.version, vercel: Boolean(process.env.VERCEL), cwd: process.cwd() };
+    const info = {
+      node: process.version,
+      vercel: Boolean(process.env.VERCEL),
+      cwd: process.cwd(),
+      payu: payu.isConfigured() ? payu.getMode() : 'demo',
+    };
     try { require('node:sqlite'); info.sqlite = 'ok'; } catch (e) { info.sqlite = 'ERR: ' + e.message; }
     try { require('node:fs').writeFileSync(os.tmpdir() + '/ag-write-test', 'ok'); info.tmp = 'writable'; } catch (e) { info.tmp = 'ERR: ' + e.message; }
     if (require('./lib/db').dbInitError) info.dbInitError = String(require('./lib/db').dbInitError.message || require('./lib/db').dbInitError);

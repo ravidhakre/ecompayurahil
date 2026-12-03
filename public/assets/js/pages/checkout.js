@@ -35,11 +35,11 @@
   }
 
   function codFee() {
-    return hasPhysical && !hasDigital && method === 'cod' ? codFeeSetting : 0;
+    return 0;
   }
 
   function total() {
-    return Math.max(0, subtotal() - discount + shipping() + codFee());
+    return Math.max(0, subtotal() - discount + shipping());
   }
 
   function showAlert(message) {
@@ -70,9 +70,6 @@
     const physicalCallout = document.getElementById('physicalDeliveryCallout');
     const paymentSub = document.getElementById('paymentCardSub');
     const payuTag = document.getElementById('payuTag');
-    const codOption = document.getElementById('codOption');
-    const codDesc = document.getElementById('codDesc');
-    const mixedNote = document.getElementById('mixedPaymentNote');
     const secureNoteSpan = document.querySelector('#checkoutSecureNote span');
     const trustBox = document.getElementById('checkoutTrust');
     const summaryNote = document.getElementById('checkoutSummaryNote');
@@ -83,8 +80,8 @@
       if (heroTitle) heroTitle.innerHTML = 'Shipping &amp;<br>delivery.';
       if (heroLead) {
         heroLead.textContent = hasDigital
-          ? 'Enter your complete shipping address for your physical items. Digital ebooks in your order will be unlocked instantly after payment.'
-          : 'Enter your complete shipping address for doorstep delivery (Free Shipping · 5–7 Days). Pay securely online via PayU or choose Cash on Delivery.';
+          ? 'Enter your complete shipping address for your physical items. Digital ebooks in your order will be unlocked instantly after secure online payment.'
+          : 'Enter your complete shipping address for doorstep delivery (Free Shipping · 5–7 Days). Pay securely online via PayU (UPI · Cards · NetBanking).';
       }
       if (detailsTitle) detailsTitle.textContent = 'Shipping & delivery details';
       if (detailsSub) {
@@ -101,20 +98,11 @@
           : '<strong>Express Physical Delivery:</strong> Free tracked doorstep shipping across India in <strong>5–7 business days</strong> · 7-Day Easy Returns.';
       }
       if (paymentSub) {
-        paymentSub.textContent = hasDigital
-          ? 'Pay securely online via PayU (UPI, Cards, NetBanking) to confirm dispatch and unlock your digital downloads.'
-          : 'Choose how you would like to pay. All online payments are encrypted and processed securely via PayU.';
+        paymentSub.textContent = 'Pay securely online via PayU (UPI, Cards, NetBanking & Wallets). All transactions are 256-bit encrypted.';
       }
-      if (payuTag) payuTag.textContent = 'Recommended';
-      if (codOption) codOption.hidden = hasDigital;
-      if (codDesc && codFeeSetting > 0) {
-        codDesc.textContent = `Pay the courier when your package arrives. A small COD handling fee of ${AG.money(codFeeSetting)} applies.`;
-      }
-      if (mixedNote) mixedNote.hidden = !hasDigital;
+      if (payuTag) payuTag.textContent = '100% Secure';
       if (secureNoteSpan) {
-        secureNoteSpan.textContent = hasDigital
-          ? '256-bit encrypted · PayU secured · Tracked shipping'
-          : '256-bit encrypted · PayU secured · COD available';
+        secureNoteSpan.textContent = '256-bit encrypted · PayU secured · Tracked shipping';
       }
       if (trustBox) {
         trustBox.innerHTML = `
@@ -134,10 +122,8 @@
       });
     } else {
       if (shippingBox) shippingBox.hidden = true;
-      if (codOption) codOption.hidden = true;
       if (physicalCallout) physicalCallout.hidden = true;
       if (digitalNote) digitalNote.hidden = false;
-      if (mixedNote) mixedNote.hidden = true;
       ['coAddress', 'coCity', 'coState', 'coPincode'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.required = false;
@@ -165,7 +151,6 @@
   function renderSummary() {
     const sub = subtotal();
     const ship = shipping();
-    const cod = codFee();
     const qtyCount = items.reduce((s, i) => s + Number(i.qty), 0);
     const unitLabel = hasPhysical ? (qtyCount === 1 ? 'item' : 'items') : (qtyCount === 1 ? 'ebook' : 'ebooks');
     const deliveryRow = hasPhysical
@@ -176,7 +161,6 @@
       <div class="summary-row"><span>Subtotal (${qtyCount} ${unitLabel})</span><span>${AG.money(sub)}</span></div>
       ${discount > 0 ? `<div class="summary-row discount"><span>Coupon ${AG.esc(couponCode)}</span><span>− ${AG.money(discount)}</span></div>` : ''}
       ${deliveryRow}
-      ${cod > 0 ? `<div class="summary-row"><span>COD handling fee</span><span>${AG.money(cod)}</span></div>` : ''}
       <div class="summary-divider"></div>
       <div class="summary-total"><span>Total payable</span><strong>${AG.money(total())}</strong></div>
       <p class="muted small" style="text-align:right;margin-top:4px">${hasPhysical ? 'Inclusive of all taxes · Tracked courier delivery' : 'Inclusive of all taxes · No physical shipping'}</p>`;
@@ -191,10 +175,7 @@
     }
 
     if (placeBtn) {
-      placeBtn.innerHTML =
-        hasPhysical && !hasDigital && method === 'cod'
-          ? 'Confirm COD order <span aria-hidden="true">→</span>'
-          : `Proceed to pay ${AG.money(total())} <span aria-hidden="true">→</span>`;
+      placeBtn.innerHTML = `Proceed to pay ${AG.money(total())} <span aria-hidden="true">→</span>`;
     }
   }
 
@@ -237,10 +218,10 @@
     }
   }
 
-  function selectMethod(value) {
-    method = hasPhysical && !hasDigital && value === 'cod' ? 'cod' : 'payu';
+  function selectMethod() {
+    method = 'payu';
     document.querySelectorAll('[data-payment-option]').forEach((option) => {
-      const isSelected = option.dataset.paymentOption === method;
+      const isSelected = option.dataset.paymentOption === 'payu';
       option.classList.toggle('selected', isSelected);
       const radio = option.querySelector('input[type="radio"]');
       if (radio) radio.checked = isSelected;

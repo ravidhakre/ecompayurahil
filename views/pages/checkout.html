@@ -66,11 +66,11 @@
                 </div>
                 <div class="field">
                   <label for="coCity">City <span class="req">*</span></label>
-                  <input id="coCity" name="city" type="text" autocomplete="address-level2" placeholder="e.g. Agra">
+                  <input id="coCity" name="city" type="text" autocomplete="address-level2" placeholder="e.g. Mumbai">
                 </div>
                 <div class="field">
                   <label for="coState">State <span class="req">*</span></label>
-                  <input id="coState" name="state" type="text" autocomplete="address-level1" list="stateList" placeholder="e.g. Uttar Pradesh">
+                  <input id="coState" name="state" type="text" autocomplete="address-level1" list="stateList" placeholder="e.g. Maharashtra">
                   <datalist id="stateList">
                     <option value="Andhra Pradesh"><option value="Arunachal Pradesh"><option value="Assam"><option value="Bihar">
                     <option value="Chhattisgarh"><option value="Delhi"><option value="Goa"><option value="Gujarat">
@@ -109,17 +109,7 @@
                 </div>
                 <div class="payment-logos"><span>UPI</span><span>Cards</span><span>NetBanking</span><span>PayU</span></div>
               </label>
-
-              <label class="payment-option" data-payment-option="cod" id="codOption" hidden>
-                <input type="radio" name="payment_method" value="cod">
-                <div style="flex:1">
-                  <span class="po-title">Cash on Delivery <span class="tag">Pay at doorstep</span></span>
-                  <span class="po-desc" id="codDesc">Pay in cash or UPI directly to the courier when your package arrives at your doorstep.</span>
-                </div>
-                <div class="payment-logos"><span>COD</span></div>
-              </label>
             </div>
-            <p class="muted small" id="mixedPaymentNote" hidden style="margin-top:10px">Your cart contains both physical and instant digital items — secure online payment via PayU is required to unlock instant digital access.</p>
             <div class="check-row" style="margin-top:18px">
               <input id="coTerms" type="checkbox" required>
               <label for="coTerms">I agree to the <a href="/terms-and-conditions" target="_blank" style="color:var(--accent);text-decoration:underline">Terms &amp; Conditions</a>, <a href="/refund-cancellation" target="_blank" style="color:var(--accent);text-decoration:underline">Return, Refund &amp; Cancellation Policy</a> and <a href="/privacy-policy" target="_blank" style="color:var(--accent);text-decoration:underline">Privacy Policy</a>.</label>

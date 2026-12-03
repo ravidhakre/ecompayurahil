@@ -221,7 +221,7 @@
           <div class="acc-body">
             <p><strong>Free Express Shipping across India:</strong> Orders are carefully packed, quality-checked and dispatched promptly with doorstep delivery in <strong>5–7 business days</strong>.</p>
             <p><strong>7-Day Easy Returns:</strong> Covered under our <a href="/refund-cancellation" style="color:var(--accent);text-decoration:underline">Return, Refund &amp; Cancellation Policy</a> for damaged, defective or wrong items received.</p>
-            <p><strong>100% Secure Checkout:</strong> Pay safely via PayU (UPI, Cards, NetBanking) or Cash on Delivery.</p>
+            <p><strong>100% Secure Checkout:</strong> Pay safely online via PayU (UPI, Credit/Debit Cards, NetBanking &amp; Wallets).</p>
           </div>
         </details>`);
 
@@ -595,7 +595,7 @@
         return;
       }
       result.style.color = 'var(--success)';
-      result.textContent = `✓ Express delivery available to ${pin} · Free Shipping (5–7 business days) · PayU & COD available.`;
+      result.textContent = `✓ Express delivery available to ${pin} · Free Shipping (5–7 business days) · Secure PayU Checkout.`;
     });
   }
 

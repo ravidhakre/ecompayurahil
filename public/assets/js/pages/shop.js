@@ -148,7 +148,7 @@
       if (heading) heading.innerHTML = 'Digital Pad<br>collection.';
       if (lead) lead.textContent = 'Flagship tablets and ultra-compact AI smart devices crafted for digital reading, sketching and everyday productivity. Free Express Shipping (5–7 Days) · 7-Day Returns.';
       if (statLabel) statLabel.textContent = data.total === 1 ? 'device available' : 'devices available';
-      if (metaNote) metaNote.textContent = 'Physical delivery · Free Shipping (5–7 Days) · PayU & COD';
+      if (metaNote) metaNote.textContent = 'Physical delivery · Free Shipping (5–7 Days) · Secure PayU Online Payment';
     } else {
       document.title = 'Shop — Arts Book';
       if (eyebrow) eyebrow.textContent = 'The library';
