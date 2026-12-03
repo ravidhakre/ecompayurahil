@@ -128,6 +128,7 @@
   };
 
   AG.snapshotProduct = function snapshotProduct(product) {
+    const productType = product.product_type === 'physical' || product.is_physical ? 'physical' : 'digital';
     return {
       slug: product.slug,
       title: product.title,
@@ -137,6 +138,8 @@
       category: product.category || '',
       stock: Number(product.stock) || 0,
       pages: Number(product.pages) || 0,
+      product_type: productType,
+      is_physical: productType === 'physical',
     };
   };
 
@@ -265,6 +268,7 @@
     const opts = options || {};
     const wished = AG.awish(product.slug);
     const out = Number(product.stock) <= 0;
+    const isPhys = Boolean(product.is_physical || product.product_type === 'physical');
     const badge = out
       ? '<span class="product-badge sale">Sold out</span>'
       : product.badge
@@ -273,10 +277,10 @@
           ? `<span class="product-badge sale">${product.discount}% off</span>`
           : '';
     return `
-      <article class="product-card ${opts.className || ''}" data-product="${AG.esc(product.slug)}">
+      <article class="product-card ${isPhys ? 'is-physical' : ''} ${opts.className || ''}" data-product="${AG.esc(product.slug)}">
         <div class="product-media">
           <a href="/product/${encodeURIComponent(product.slug)}" aria-label="View ${AG.esc(product.title)}">
-            <img src="${AG.esc(product.cover)}" alt="${AG.esc(product.title)} colouring book cover" loading="lazy" width="600" height="800">
+            <img src="${AG.esc(product.cover)}" alt="${AG.esc(product.title)}" loading="lazy" width="600" height="800">
           </a>
           ${badge}
           <button class="product-wish ${wished ? 'active' : ''}" type="button" data-wish="${AG.esc(product.slug)}" aria-label="Save ${AG.esc(product.title)} to wishlist" aria-pressed="${wished}">
@@ -379,7 +383,8 @@
       '/track-order': 'track',
     };
     let active = activeMap[path] || (path === '/' ? 'home' : '');
-    if (path === '/shop' && AG.query('sort') === 'newest') active = 'new';
+    if (path === '/shop' && AG.query('category') === 'digital-read') active = 'digital-read';
+    else if (path === '/shop' && AG.query('sort') === 'newest') active = 'new';
     document.querySelectorAll('[data-nav]').forEach((link) => {
       link.classList.toggle('active', link.dataset.nav === active);
     });

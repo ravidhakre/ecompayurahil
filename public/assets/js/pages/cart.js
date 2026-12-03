@@ -56,18 +56,27 @@
       </div>`;
   }
 
+  function hasPhysical() {
+    return items.some((item) => item.is_physical || item.product_type === 'physical');
+  }
+
+  function hasDigital() {
+    return items.some((item) => !item.is_physical && item.product_type !== 'physical');
+  }
+
   function renderItems() {
     cartItemsEl.innerHTML = items
-      .map(
-        (item) => `
+      .map((item) => {
+        const isPhys = Boolean(item.is_physical || item.product_type === 'physical');
+        return `
       <div class="cart-line" data-line="${AG.esc(item.slug)}">
-        <a class="cart-thumb" href="/product/${encodeURIComponent(item.slug)}">
-          <img src="${AG.esc(item.cover)}" alt="${AG.esc(item.title)} cover" width="600" height="800">
+        <a class="cart-thumb" href="/product/${encodeURIComponent(item.slug)}" style="${isPhys ? 'background:#fff;border:1px solid var(--line)' : ''}">
+          <img src="${AG.esc(item.cover)}" alt="${AG.esc(item.title)}" width="600" height="800" style="${isPhys ? 'object-fit:contain;padding:6px' : ''}">
         </a>
         <div class="cart-info">
-          <span class="product-cat">${AG.esc(item.category || 'Colouring book')}</span>
+          <span class="product-cat">${AG.esc(item.category || 'Arts Book')}</span>
           <h3><a href="/product/${encodeURIComponent(item.slug)}">${AG.esc(item.title)}</a></h3>
-          <span class="cart-unit">${AG.money(item.price)} each · ${item.pages || 25} pages</span>
+          <span class="cart-unit">${AG.money(item.price)} each · ${isPhys ? 'Physical delivery · Free Shipping (5–7 Days)' : `${item.pages || 25} pages · Printable PDF`}</span>
           <div class="cart-actions">
             <div class="cart-qty" aria-label="Quantity for ${AG.esc(item.title)}">
               <button type="button" data-cart-action="minus" aria-label="Decrease quantity">−</button>
@@ -82,26 +91,68 @@
           <strong>${AG.money(item.price * item.qty)}</strong>
           ${item.mrp > item.price ? `<s>${AG.money(item.mrp * item.qty)}</s>` : ''}
         </div>
-      </div>`
-      )
+      </div>`;
+      })
       .join('');
 
     const count = items.reduce((sum, item) => sum + Number(item.qty), 0);
-    if (cartItemCount) cartItemCount.textContent = `(${count} ${count === 1 ? 'book' : 'books'})`;
+    const label = hasPhysical() ? (count === 1 ? 'item' : 'items') : (count === 1 ? 'book' : 'books');
+    if (cartItemCount) cartItemCount.textContent = `(${count} ${label})`;
   }
 
   function renderSummary() {
     const sub = subtotal();
-    const shipping = 0;
+    const physical = hasPhysical();
+    const digital = hasDigital();
+    const shipping = physical ? (sub >= threshold || sub === 0 ? 0 : shippingFee) : 0;
     const total = Math.max(0, sub - discount + shipping);
+    const qtyCount = items.reduce((s, i) => s + Number(i.qty), 0);
+    const unitLabel = physical ? (qtyCount === 1 ? 'item' : 'items') : (qtyCount === 1 ? 'ebook' : 'ebooks');
 
     summaryRows.innerHTML = `
-      <div class="summary-row"><span>Subtotal (${items.reduce((s, i) => s + i.qty, 0)} ebook${items.reduce((s, i) => s + i.qty, 0) === 1 ? '' : 's'})</span><span>${AG.money(sub)}</span></div>
+      <div class="summary-row"><span>Subtotal (${qtyCount} ${unitLabel})</span><span>${AG.money(sub)}</span></div>
       ${discount > 0 ? `<div class="summary-row discount"><span>Coupon ${AG.esc(couponCode)}</span><span>− ${AG.money(discount)}</span></div>` : ''}
-      <div class="summary-row"><span>Delivery</span><span><strong style="color:var(--success)">Digital (Instant)</strong></span></div>
+      <div class="summary-row"><span>${physical ? 'Shipping' : 'Delivery'}</span><span><strong style="color:var(--success)">${physical ? (shipping === 0 ? 'FREE (5–7 Days)' : AG.money(shipping)) : 'Digital (Instant)'}</strong></span></div>
       <div class="summary-divider"></div>
       <div class="summary-total"><span>Total</span><strong>${AG.money(total)}</strong></div>
-      <p class="muted small" style="text-align:right;margin-top:4px">Inclusive of all taxes · No physical shipping</p>`;
+      <p class="muted small" style="text-align:right;margin-top:4px">${physical ? 'Inclusive of all taxes · Tracked doorstep shipping' : 'Inclusive of all taxes · No physical shipping'}</p>`;
+
+    const reassurance = document.getElementById('cartReassurance');
+    const secureSpan = document.querySelector('#cartSecureNote span');
+    const summaryNote = document.getElementById('cartSummaryNote');
+    const cartLead = document.getElementById('cartLead');
+
+    if (physical) {
+      if (cartLead) {
+        cartLead.textContent = digital
+          ? 'Review your items below. You will enter your shipping address at checkout for physical items, while digital ebooks unlock instantly.'
+          : 'Review your items, apply a coupon and proceed to checkout to enter your shipping address for Free Express Delivery (5–7 Days).';
+      }
+      if (reassurance) {
+        reassurance.innerHTML = `
+          <div class="cr-item"><span aria-hidden="true">🚚</span><div><strong>Express Delivery (5–7 Days)</strong><span>Free tracked shipping across India</span></div></div>
+          <div class="cr-item"><span aria-hidden="true">↩</span><div><strong>7-Day Easy Returns</strong><span>Hassle-free support on physical orders</span></div></div>
+          <div class="cr-item"><span aria-hidden="true">🔒</span><div><strong>100% Secure Checkout</strong><span>PayU Online (UPI · Cards) &amp; COD</span></div></div>`;
+      }
+      if (secureSpan) secureSpan.textContent = 'Secure encrypted checkout · Free tracked delivery';
+      if (summaryNote) {
+        summaryNote.innerHTML = digital
+          ? '<span aria-hidden="true">✦</span> Physical products ship to your doorstep in 5–7 business days. Printable ebooks unlock immediately after payment.'
+          : '<span aria-hidden="true">✦</span> Physical delivery order — enter your full shipping address &amp; PIN code on the next step.';
+      }
+    } else {
+      if (cartLead) cartLead.textContent = 'A few lovely pages are waiting. Review your ebooks, apply a coupon and head to secure checkout for instant digital access.';
+      if (reassurance) {
+        reassurance.innerHTML = `
+          <div class="cr-item"><span aria-hidden="true">⚡</span><div><strong>Instant Email &amp; Dashboard Access</strong><span>Download your PDF in minutes</span></div></div>
+          <div class="cr-item"><span aria-hidden="true">🖨</span><div><strong>Print Unlimited Times at Home</strong><span>High-Res A4 PDF (300 DPI)</span></div></div>
+          <div class="cr-item"><span aria-hidden="true">🔒</span><div><strong>100% Secure Online Payments</strong><span>UPI · Cards · NetBanking</span></div></div>`;
+      }
+      if (secureSpan) secureSpan.textContent = 'Secure encrypted checkout · Instant digital delivery';
+      if (summaryNote) {
+        summaryNote.innerHTML = '<span aria-hidden="true">✦</span> <strong>Note:</strong> This is a digital downloadable PDF product. No physical book will be shipped. Print on standard A4 sheets.';
+      }
+    }
 
     freeShipMeter.hidden = true;
 

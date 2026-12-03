@@ -3,6 +3,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const {
   db,
   seeded,
@@ -33,6 +34,7 @@ const {
   csvRow,
   statusLabel,
   formatDateTime,
+  maybeCompress,
 } = require('./lib/util');
 
 const ROOT = __dirname;
@@ -41,6 +43,37 @@ const VIEWS_DIR = path.join(ROOT, 'views');
 const PORT = toInt(process.env.PORT, 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const ASSET_VERSION = Date.now().toString(36);
+
+const artCache = new Map();
+const ART_CACHE_MAX = 300;
+
+function cacheArt(key, value) {
+  if (artCache.has(key)) artCache.delete(key);
+  artCache.set(key, value);
+  if (artCache.size > ART_CACHE_MAX) {
+    const first = artCache.keys().next().value;
+    if (first != null) artCache.delete(first);
+  }
+  return value;
+}
+
+function sendSvgResponse(res, req, svg) {
+  const body = Buffer.isBuffer(svg) ? svg : Buffer.from(String(svg));
+  const etag = `W/"${crypto.createHash('sha1').update(body).digest('hex').slice(0, 16)}-${body.length}"`;
+  if (req && req.headers && req.headers['if-none-match'] === etag) {
+    res.writeHead(304, { ETag: etag, 'Cache-Control': 'public, max-age=86400', Vary: 'Accept-Encoding' });
+    return res.end();
+  }
+  const out = maybeCompress(res, body);
+  res.writeHead(200, {
+    'Content-Type': 'image/svg+xml; charset=utf-8',
+    'Cache-Control': 'public, max-age=86400',
+    ETag: etag,
+    'Content-Length': out.body.length,
+    ...out.headers,
+  });
+  return res.end(out.body);
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -184,14 +217,32 @@ function serveFile(res, filePath, req, options = {}) {
   }
   if (!stat.isFile()) return false;
   const ext = path.extname(filePath).toLowerCase();
+  const type = MIME[ext] || 'application/octet-stream';
   const etag = `W/"${stat.size}-${Math.floor(stat.mtimeMs)}"`;
   if (req.headers['if-none-match'] === etag) {
-    res.writeHead(304);
+    res.writeHead(304, { ETag: etag, 'Cache-Control': options.cache || 'public, max-age=300' });
     res.end();
     return true;
   }
+
+  const compressible = /\.(css|js|json|svg|txt|xml|webmanifest|html)$/i.test(ext) || /^text\//.test(type) || /javascript|json|xml|svg/.test(type);
+  if (compressible) {
+    const raw = fs.readFileSync(filePath);
+    const out = maybeCompress(res, raw);
+    res.writeHead(200, {
+      'Content-Type': type,
+      'Content-Length': out.body.length,
+      'Cache-Control': options.cache || 'public, max-age=300',
+      ETag: etag,
+      Vary: 'Accept-Encoding',
+      ...out.headers,
+    });
+    res.end(out.body);
+    return true;
+  }
+
   res.writeHead(200, {
-    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Content-Type': type,
     'Content-Length': stat.size,
     'Cache-Control': options.cache || 'public, max-age=300',
     ETag: etag,
@@ -325,14 +376,18 @@ function priceOrder(rawItems, couponCode, paymentMethod, settings = getSettings(
     throw Object.assign(new Error('Your cart is empty.'), { status: 400 });
   }
   const items = [];
+  let hasPhysical = false;
+  let hasDigital = false;
   for (const raw of rawItems) {
     const slug = String(raw.slug || '');
     const qty = clamp(toInt(raw.qty, 1), 1, 10);
     const product = getProductBySlug(slug);
     if (!product) throw Object.assign(new Error('One of the products in your cart is no longer available.'), { status: 400 });
     if (product.stock < qty) {
-      throw Object.assign(new Error(`Only ${product.stock} copies of "${product.title}" are available right now.`), { status: 400 });
+      throw Object.assign(new Error(`Only ${product.stock} units of "${product.title}" are available right now.`), { status: 400 });
     }
+    if (product.is_physical) hasPhysical = true;
+    else hasDigital = true;
     items.push({
       productId: product.id,
       slug: product.slug,
@@ -340,17 +395,18 @@ function priceOrder(rawItems, couponCode, paymentMethod, settings = getSettings(
       price: product.price,
       qty,
       lineTotal: product.price * qty,
+      productType: product.product_type,
     });
   }
 
   const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
   const { code, discount } = calculateCoupon(subtotal, couponCode);
   const threshold = Number(settings.free_shipping_threshold) || 0;
-  const shipping = subtotal >= threshold ? 0 : Number(settings.shipping_fee) || 0;
-  const codFee = paymentMethod === 'cod' ? Number(settings.cod_fee) || 0 : 0;
+  const shipping = hasPhysical ? (subtotal >= threshold ? 0 : Number(settings.shipping_fee) || 0) : 0;
+  const codFee = hasPhysical && paymentMethod === 'cod' ? Number(settings.cod_fee) || 0 : 0;
   const total = Math.max(0, subtotal - discount + shipping + codFee);
 
-  return { items, subtotal, discount, couponCode: code, shipping, codFee, total };
+  return { items, subtotal, discount, couponCode: code, shipping, codFee, total, hasPhysical, hasDigital };
 }
 
 function createOrder({ customer, items, couponCode, paymentMethod }) {
@@ -420,31 +476,56 @@ function getOrderByNo(orderNo) {
 }
 
 function getOrderItems(orderId) {
-  return db.prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id').all(orderId);
+  return db
+    .prepare(
+      `SELECT oi.*, COALESCE(p.product_type, 'digital') AS product_type
+       FROM order_items oi
+       LEFT JOIN products p ON p.id = oi.product_id
+       WHERE oi.order_id = ?
+       ORDER BY oi.id`
+    )
+    .all(orderId);
+}
+
+function isPhysicalOrder(order, items) {
+  if (Array.isArray(items) && items.some((item) => item.product_type === 'physical')) return true;
+  const addr = String(order.address || '').toLowerCase();
+  const city = String(order.city || '').toLowerCase();
+  return Boolean(addr && !addr.includes('digital') && city && city !== 'digital');
 }
 
 function orderPayload(order, includeSettings = false) {
   if (!order) return null;
   const items = getOrderItems(order.id);
+  const physical = isPhysicalOrder(order, items);
   const payload = {
     ...order,
+    is_physical: physical,
     status_label: statusLabel(order.status),
     items,
     receipt_key: auth.receiptKey(order.order_no),
-    timeline: buildTimeline(order),
+    timeline: buildTimeline(order, physical),
   };
   if (includeSettings) payload.settings = getPublicSettings();
   return payload;
 }
 
-function buildTimeline(order) {
-  const stages = [
-    { key: 'placed', label: 'Order placed', detail: 'We received your order details.' },
-    { key: 'confirmed', label: 'Payment confirmed', detail: 'Your payment is confirmed.' },
-    { key: 'packed', label: 'Access prepared', detail: 'Your digital download access is being prepared.' },
-    { key: 'shipped', label: 'Download ready', detail: 'Your printable PDF is ready via email and dashboard access.' },
-    { key: 'delivered', label: 'Access available', detail: 'Enjoy your printable colouring ebook — reprint anytime for personal use.' },
-  ];
+function buildTimeline(order, physical = false) {
+  const stages = physical
+    ? [
+        { key: 'placed', label: 'Order placed', detail: 'We received your shipping order details.' },
+        { key: 'confirmed', label: 'Order confirmed', detail: order.payment_method === 'cod' ? 'Your Cash on Delivery order is confirmed.' : 'Your payment is confirmed and order is queued for dispatch.' },
+        { key: 'packed', label: 'Packed & quality checked', detail: 'Your item has been inspected and safely packed.' },
+        { key: 'shipped', label: 'Shipped via courier', detail: 'Your parcel is on the way to your delivery address (5–7 business days).' },
+        { key: 'delivered', label: 'Delivered', detail: 'Delivered safely to your doorstep. Thank you for shopping with Arts Book!' },
+      ]
+    : [
+        { key: 'placed', label: 'Order placed', detail: 'We received your order details.' },
+        { key: 'confirmed', label: 'Payment confirmed', detail: 'Your payment is confirmed.' },
+        { key: 'packed', label: 'Access prepared', detail: 'Your digital download access is being prepared.' },
+        { key: 'shipped', label: 'Download ready', detail: 'Your printable PDF is ready via email and dashboard access.' },
+        { key: 'delivered', label: 'Access available', detail: 'Enjoy your printable colouring ebook — reprint anytime for personal use.' },
+      ];
   const current = stages.findIndex((s) => s.key === order.status);
   if (order.status === 'cancelled') {
     return [{ key: 'cancelled', label: 'Order cancelled', detail: 'This order was cancelled.', done: true, current: true }];
@@ -509,11 +590,20 @@ async function handleApi(req, res, url) {
   if (m && method === 'GET') {
     const product = getProductBySlug(decodeURIComponent(m[1]));
     if (!product) return sendJson(res, 404, { ok: false, error: 'Product not found.' });
-    const related = db
+    let related = db
       .prepare('SELECT * FROM products WHERE active = 1 AND category = ? AND id != ? ORDER BY bestseller DESC, rating DESC LIMIT 4')
       .all(product.category, product.id)
       .map(normalizeProduct);
-    const inside = Array.from({ length: 25 }, (_, i) => `/art/${product.id}/page/${i + 1}.svg`);
+    if (related.length < 4) {
+      const excludeIds = [product.id, ...related.map((r) => r.id)];
+      const placeholders = excludeIds.map(() => '?').join(',');
+      const extra = db
+        .prepare(`SELECT * FROM products WHERE active = 1 AND id NOT IN (${placeholders}) ORDER BY featured DESC, bestseller DESC, rating DESC LIMIT ?`)
+        .all(...excludeIds, 4 - related.length)
+        .map(normalizeProduct);
+      related = related.concat(extra);
+    }
+    const inside = product.is_physical ? [] : Array.from({ length: 25 }, (_, i) => `/art/${product.id}/page/${i + 1}.svg`);
     return sendJson(res, 200, { ok: true, product, related, inside });
   }
 
@@ -567,20 +657,48 @@ async function handleApi(req, res, url) {
   if (p === '/api/orders' && method === 'POST') {
     const body = await readJson(req);
     const c = body.customer || {};
+    const requestedMethod = String(body.payment_method || 'payu').toLowerCase() === 'cod' ? 'cod' : 'payu';
+
+    // Determine whether this order includes physical goods before validating address & payment method
+    const preview = priceOrder(body.items, body.coupon_code, requestedMethod, getSettings());
+    const needsShipping = preview.hasPhysical;
+    const paymentMethod = needsShipping && !preview.hasDigital && requestedMethod === 'cod' ? 'cod' : 'payu';
+
+    const landmark = String(c.landmark || '').trim().slice(0, 140);
+    const rawAddress = String(c.address || '').trim();
+    const combinedAddress = landmark && rawAddress && !rawAddress.toLowerCase().includes(landmark.toLowerCase())
+      ? `${rawAddress}, Near ${landmark}`
+      : rawAddress;
+
     const customer = {
       name: String(c.name || '').trim().slice(0, 100),
       email: String(c.email || '').trim().toLowerCase().slice(0, 160),
       phone: String(c.phone || '').trim().slice(0, 20),
-      address: String(c.address || 'Digital Delivery').trim().slice(0, 500) || 'Digital Delivery',
-      city: String(c.city || 'Digital').trim().slice(0, 80) || 'Digital',
-      state: String(c.state || 'Digital').trim().slice(0, 80) || 'Digital',
-      pincode: String(c.pincode || '000000').trim().slice(0, 10) || '000000',
-      notes: String(c.notes || 'Digital ebook order (no physical shipping)').trim().slice(0, 500),
+      address: needsShipping
+        ? combinedAddress.slice(0, 500)
+        : (combinedAddress.slice(0, 500) || 'Digital Delivery'),
+      city: needsShipping
+        ? String(c.city || '').trim().slice(0, 80)
+        : (String(c.city || '').trim().slice(0, 80) || 'Digital'),
+      state: needsShipping
+        ? String(c.state || '').trim().slice(0, 80)
+        : (String(c.state || '').trim().slice(0, 80) || 'Digital'),
+      pincode: needsShipping
+        ? String(c.pincode || '').replace(/\D/g, '').slice(0, 6)
+        : (String(c.pincode || '').replace(/\D/g, '').slice(0, 10) || '000000'),
+      notes: String(c.notes || (needsShipping ? '' : 'Digital ebook order (no physical shipping)')).trim().slice(0, 500),
     };
-    const paymentMethod = 'payu';
+
     if (customer.name.length < 2) return sendJson(res, 400, { ok: false, error: 'Please enter your full name.' });
     if (!isEmail(customer.email)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid email address.' });
     if (!isPhone(customer.phone)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid 10-digit phone number.' });
+
+    if (needsShipping) {
+      if (rawAddress.length < 8) return sendJson(res, 400, { ok: false, error: 'Please enter your complete delivery address (house/flat no., street and area).' });
+      if (customer.city.length < 2) return sendJson(res, 400, { ok: false, error: 'Please enter your delivery city.' });
+      if (customer.state.length < 2) return sendJson(res, 400, { ok: false, error: 'Please enter your state.' });
+      if (!/^[1-9]\d{5}$/.test(customer.pincode)) return sendJson(res, 400, { ok: false, error: 'Please enter a valid 6-digit Indian PIN code.' });
+    }
 
     const order = createOrder({
       customer,
@@ -589,15 +707,22 @@ async function handleApi(req, res, url) {
       paymentMethod,
     });
     const key = auth.receiptKey(order.orderNo);
+    const receiptUrl = `/receipt/${order.orderNo}?key=${key}`;
+    const paymentUrl = paymentMethod === 'payu' ? `/payment?order=${order.orderNo}&key=${key}` : null;
     return sendJson(res, 201, {
       ok: true,
       order_no: order.orderNo,
       total: order.total,
       payment_method: paymentMethod,
+      is_physical: needsShipping,
       receipt_key: key,
-      receipt_url: `/receipt/${order.orderNo}?key=${key}`,
-      payment_url: `/payment?order=${order.orderNo}&key=${key}`,
-      message: 'Order created. Please complete secure payment to get instant digital access.',
+      receipt_url: receiptUrl,
+      payment_url: paymentUrl,
+      message: paymentMethod === 'cod'
+        ? 'Order placed! Your shipment is confirmed for Cash on Delivery.'
+        : needsShipping
+          ? 'Order created. Complete secure payment via PayU to confirm dispatch.'
+          : 'Order created. Please complete secure payment to get instant digital access.',
     });
   }
 
@@ -1203,7 +1328,9 @@ async function handleRequest(req, res) {
   if (pathname.startsWith('/assets/')) {
     const filePath = path.join(PUBLIC_DIR, pathname.replace(/^\/assets\//, 'assets/'));
     if (!filePath.startsWith(PUBLIC_DIR)) return sendText(res, 403, 'Forbidden');
-    const ok = serveFile(res, filePath, req, { cache: 'public, max-age=3600' });
+    const versioned = url.searchParams.has('v');
+    const cache = versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=86400';
+    const ok = serveFile(res, filePath, req, { cache });
     if (!ok) return sendText(res, 404, 'Not found');
     return;
   }
@@ -1238,46 +1365,48 @@ async function handleRequest(req, res) {
   if (m) {
     const theme = m[1];
     if (!THEMES[theme]) return sendText(res, 404, 'Artwork not found');
-    const themeIndex = Object.keys(THEMES).indexOf(theme);
-    const svg = coverSvg({
-      id: 900 + themeIndex,
-      title: `${THEMES[theme].label} Collection`,
-      theme,
-      palette: 'sunset',
-      pages: 25,
-      art_variant: 0,
-      badge: '',
-    });
-    res.writeHead(200, {
-      'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=86400',
-    });
-    return res.end(svg);
+    const cacheKey = `theme:${theme}:cover`;
+    let svg = artCache.get(cacheKey);
+    if (!svg) {
+      const themeIndex = Object.keys(THEMES).indexOf(theme);
+      svg = cacheArt(cacheKey, coverSvg({
+        id: 900 + themeIndex,
+        title: `${THEMES[theme].label} Collection`,
+        theme,
+        palette: 'sunset',
+        pages: 25,
+        art_variant: 0,
+        badge: '',
+      }));
+    }
+    return sendSvgResponse(res, req, svg);
   }
 
   // generated artwork
   m = pathname.match(/^\/art\/(\d+)\/cover\.svg$/);
   if (m) {
-    const product = getProductById(m[1]);
-    if (!product) return sendText(res, 404, 'Artwork not found');
-    const svg = coverSvg(product);
-    res.writeHead(200, {
-      'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=86400',
-    });
-    return res.end(svg);
+    const id = m[1];
+    const cacheKey = `cover:${id}`;
+    let svg = artCache.get(cacheKey);
+    if (!svg) {
+      const product = getProductById(id);
+      if (!product) return sendText(res, 404, 'Artwork not found');
+      svg = cacheArt(cacheKey, coverSvg(product));
+    }
+    return sendSvgResponse(res, req, svg);
   }
   m = pathname.match(/^\/art\/(\d+)\/page\/(\d+)\.svg$/);
   if (m) {
-    const product = getProductById(m[1]);
-    if (!product) return sendText(res, 404, 'Artwork not found');
-    const page = clamp(toInt(m[2], 1), 1, 999);
-    const svg = pageSvg(product, page);
-    res.writeHead(200, {
-      'Content-Type': 'image/svg+xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=86400',
-    });
-    return res.end(svg);
+    const id = m[1];
+    const pageNum = clamp(toInt(m[2], 1), 1, 999);
+    const cacheKey = `page:${id}:${pageNum}`;
+    let svg = artCache.get(cacheKey);
+    if (!svg) {
+      const product = getProductById(id);
+      if (!product) return sendText(res, 404, 'Artwork not found');
+      svg = cacheArt(cacheKey, pageSvg(product, pageNum));
+    }
+    return sendSvgResponse(res, req, svg);
   }
 
   if (pathname === '/manifest.webmanifest') {

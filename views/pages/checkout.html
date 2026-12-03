@@ -9,13 +9,13 @@
       <div class="checkout-steps" aria-label="Checkout progress">
         <span class="step-dot done"><i>1</i> Cart</span>
         <span class="sep" aria-hidden="true"></span>
-        <span class="step-dot active"><i>2</i> Details &amp; payment</span>
+        <span class="step-dot active"><i>2</i> <span id="step2Label">Details &amp; payment</span></span>
         <span class="sep" aria-hidden="true"></span>
-        <span class="step-dot"><i>3</i> Instant access</span>
+        <span class="step-dot"><i>3</i> <span id="step3Label">Instant access</span></span>
       </div>
       <span class="eyebrow" style="margin-top:18px">Secure checkout</span>
-      <h1>Almost ready<br>to colour.</h1>
-      <p class="lead">Enter your details to receive instant access to your printable PDF. Pay securely online via PayU (UPI · Cards · NetBanking).</p>
+      <h1 id="checkoutHeroTitle">Almost ready<br>to colour.</h1>
+      <p class="lead" id="checkoutHeroLead">Enter your details to receive instant access to your printable PDF. Pay securely online via PayU (UPI · Cards · NetBanking).</p>
     </div>
   </section>
 
@@ -25,48 +25,101 @@
         <div class="empty-state" style="max-width:620px;margin:20px auto 60px">
           <div style="font-size:48px;margin-bottom:12px">🛒</div>
           <h2>Your cart is empty</h2>
-          <p>Add a colouring book before heading to checkout. We promise it is worth the quiet hour.</p>
-          <a class="btn btn-ink btn-lg" href="/shop">Explore the library</a>
+          <p>Add an item before heading to checkout. Browse our printable ebooks or Digital Read devices.</p>
+          <a class="btn btn-ink btn-lg" href="/shop">Explore the store</a>
         </div>
       </div>
 
       <form class="checkout-layout" id="checkoutForm" novalidate>
         <div>
           <div class="checkout-card">
-            <h2>Your details</h2>
-            <p class="card-sub">All fields marked <span style="color:var(--accent)">*</span> are required. We will send your instant download access and receipt to your email and phone.</p>
+            <h2 id="detailsCardTitle">Your details</h2>
+            <p class="card-sub" id="detailsCardSub">All fields marked <span style="color:var(--accent)">*</span> are required. We will send your instant download access and receipt to your email and phone.</p>
             <div id="checkoutAlert" class="alert alert-error" role="alert" hidden></div>
             <div class="form-grid">
-              <div class="field full">
+              <div class="field full" id="fieldName">
                 <label for="coName">Full name <span class="req">*</span></label>
                 <input id="coName" name="name" type="text" autocomplete="name" placeholder="e.g. Ananya Sharma" required>
               </div>
               <div class="field">
                 <label for="coEmail">Email address <span class="req">*</span></label>
                 <input id="coEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-                <p class="hint">Your instant download link and receipt will be sent here.</p>
+                <p class="hint" id="emailHint">Your instant download link and receipt will be sent here.</p>
               </div>
               <div class="field">
                 <label for="coPhone">Phone number <span class="req">*</span></label>
                 <input id="coPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="10-digit mobile number" required>
+                <p class="hint" id="phoneHint" hidden>Used by our courier partner for delivery updates.</p>
               </div>
             </div>
-            <div class="callout" style="margin-top:18px"><strong>Note:</strong> This is a digital downloadable PDF product. No physical book will be shipped. Print on standard A4 sheets.</div>
+
+            <div id="shippingAddressFields" hidden style="margin-top:8px;padding-top:16px;border-top:1px solid var(--line)">
+              <h3 style="font-size:16px;margin-bottom:14px">Shipping address</h3>
+              <div class="form-grid">
+                <div class="field full">
+                  <label for="coAddress">Complete delivery address <span class="req">*</span></label>
+                  <textarea id="coAddress" name="address" autocomplete="street-address" rows="3" placeholder="House / Flat no., Building, Street, Area, Locality"></textarea>
+                </div>
+                <div class="field full">
+                  <label for="coLandmark">Landmark <span class="muted small">(optional)</span></label>
+                  <input id="coLandmark" name="landmark" type="text" maxlength="140" placeholder="Near school, temple, main road…">
+                </div>
+                <div class="field">
+                  <label for="coCity">City <span class="req">*</span></label>
+                  <input id="coCity" name="city" type="text" autocomplete="address-level2" placeholder="e.g. Agra">
+                </div>
+                <div class="field">
+                  <label for="coState">State <span class="req">*</span></label>
+                  <input id="coState" name="state" type="text" autocomplete="address-level1" list="stateList" placeholder="e.g. Uttar Pradesh">
+                  <datalist id="stateList">
+                    <option value="Andhra Pradesh"><option value="Arunachal Pradesh"><option value="Assam"><option value="Bihar">
+                    <option value="Chhattisgarh"><option value="Delhi"><option value="Goa"><option value="Gujarat">
+                    <option value="Haryana"><option value="Himachal Pradesh"><option value="Jammu & Kashmir">
+                    <option value="Jharkhand"><option value="Karnataka"><option value="Kerala"><option value="Madhya Pradesh">
+                    <option value="Maharashtra"><option value="Manipur"><option value="Meghalaya"><option value="Mizoram">
+                    <option value="Nagaland"><option value="Odisha"><option value="Puducherry"><option value="Punjab">
+                    <option value="Rajasthan"><option value="Sikkim"><option value="Tamil Nadu"><option value="Telangana">
+                    <option value="Tripura"><option value="Uttar Pradesh"><option value="Uttarakhand"><option value="West Bengal">
+                  </datalist>
+                </div>
+                <div class="field">
+                  <label for="coPincode">PIN code <span class="req">*</span></label>
+                  <input id="coPincode" name="pincode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="6-digit PIN code">
+                </div>
+                <div class="field">
+                  <label for="coNotes">Delivery notes <span class="muted small">(optional)</span></label>
+                  <input id="coNotes" name="notes" type="text" maxlength="500" placeholder="Preferred delivery time, call before arrival…">
+                </div>
+              </div>
+            </div>
+
+            <div class="callout" id="digitalCheckoutNote" style="margin-top:18px"><strong>Note:</strong> This is a digital downloadable PDF product. No physical book will be shipped. Print on standard A4 sheets.</div>
+            <div class="callout" id="physicalDeliveryCallout" hidden style="margin-top:14px"><strong>Express Physical Delivery:</strong> Free tracked doorstep shipping across India in <strong>5–7 business days</strong> · 7-Day Easy Returns.</div>
           </div>
 
           <div class="checkout-card" style="margin-top:18px">
             <h2>Payment method</h2>
-            <p class="card-sub">Pay securely online. All payments are processed by PayU and you’ll get instant access after successful payment.</p>
+            <p class="card-sub" id="paymentCardSub">Pay securely online. All payments are processed by PayU and you’ll get instant access after successful payment.</p>
             <div class="payment-options">
               <label class="payment-option selected" data-payment-option="payu">
                 <input type="radio" name="payment_method" value="payu" checked>
                 <div style="flex:1">
-                  <span class="po-title">100% Secure Online Payment <span class="tag">Instant access</span></span>
-                  <span class="po-desc">UPI, credit/debit cards and net banking through PayU’s encrypted gateway.</span>
+                  <span class="po-title">100% Secure Online Payment <span class="tag" id="payuTag">Instant access</span></span>
+                  <span class="po-desc" id="payuDesc">UPI, credit/debit cards and net banking through PayU’s encrypted gateway.</span>
                 </div>
                 <div class="payment-logos"><span>UPI</span><span>Cards</span><span>NetBanking</span><span>PayU</span></div>
               </label>
+
+              <label class="payment-option" data-payment-option="cod" id="codOption" hidden>
+                <input type="radio" name="payment_method" value="cod">
+                <div style="flex:1">
+                  <span class="po-title">Cash on Delivery <span class="tag">Pay at doorstep</span></span>
+                  <span class="po-desc" id="codDesc">Pay in cash or UPI directly to the courier when your package arrives at your doorstep.</span>
+                </div>
+                <div class="payment-logos"><span>COD</span></div>
+              </label>
             </div>
+            <p class="muted small" id="mixedPaymentNote" hidden style="margin-top:10px">Your cart contains both physical and instant digital items — secure online payment via PayU is required to unlock instant digital access.</p>
             <div class="check-row" style="margin-top:18px">
               <input id="coTerms" type="checkbox" required>
               <label for="coTerms">I agree to the <a href="/terms-and-conditions" target="_blank" style="color:var(--accent);text-decoration:underline">Terms &amp; Conditions</a>, <a href="/refund-cancellation" target="_blank" style="color:var(--accent);text-decoration:underline">Return, Refund &amp; Cancellation Policy</a> and <a href="/privacy-policy" target="_blank" style="color:var(--accent);text-decoration:underline">Privacy Policy</a>.</label>
@@ -93,16 +146,16 @@
           </div>
 
           <button class="btn btn-accent btn-block btn-lg place-order-btn" type="submit" id="placeOrderBtn">Place order <span aria-hidden="true">→</span></button>
-          <div class="secure-note">
+          <div class="secure-note" id="checkoutSecureNote">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-            256-bit encrypted · PayU secured · Instant digital access
+            <span>256-bit encrypted · PayU secured · Instant digital access</span>
           </div>
-          <div class="checkout-trust">
+          <div class="checkout-trust" id="checkoutTrust">
             <span>⚡ Instant Email &amp; Dashboard Access</span>
             <span>🖨 Print Unlimited Times at Home</span>
             <span>🔁 Lifetime Download Access</span>
           </div>
-          <p class="summary-note"><span aria-hidden="true">✦</span> <strong>Note:</strong> This is a digital downloadable PDF product. No physical book will be shipped. Print on standard A4 sheets.</p>
+          <p class="summary-note" id="checkoutSummaryNote"><span aria-hidden="true">✦</span> <strong>Note:</strong> This is a digital downloadable PDF product. No physical book will be shipped. Print on standard A4 sheets.</p>
         </aside>
       </form>
     </div>

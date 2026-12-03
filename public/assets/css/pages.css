@@ -758,3 +758,205 @@
   .receipt-wrap { max-width: none; }
   a { text-decoration: none; color: inherit; }
 }
+
+/* ---------- physical product detail & showcase ---------- */
+
+.main-image.is-physical {
+  aspect-ratio: 1 / 1;
+  background: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.main-image.is-physical img {
+  object-fit: contain;
+  padding: 18px;
+}
+.thumb.is-physical {
+  width: 76px;
+  aspect-ratio: 1 / 1;
+  background: var(--white);
+}
+.thumb.is-physical img {
+  object-fit: contain;
+  padding: 4px;
+}
+.phys-bullet-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+.phys-bullet-list li {
+  line-height: 1.65;
+}
+.spec-mini-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.spec-mini-list > div {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+.spec-mini-list > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.spec-mini-list dt { font-weight: 800; color: var(--ink); font-size: 12px; }
+.spec-mini-list dd { margin: 0; color: var(--muted); font-size: 12.5px; }
+
+.physical-showcase {
+  margin-top: 70px;
+  padding-top: 54px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+}
+.physical-showcase[hidden] { display: none !important; }
+.phys-overview-banner {
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 40px 44px;
+}
+.phys-overview-banner h2 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  margin: 6px 0 14px;
+}
+.phys-overview-banner p {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--ink-soft);
+  max-width: 780px;
+}
+.phys-whatsnew-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.phys-whatsnew-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.phys-whatsnew-card .wn-num {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: var(--accent);
+}
+.phys-whatsnew-card h3 {
+  font-size: 19px;
+}
+.phys-whatsnew-card p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.phys-features {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.phys-feature-row {
+  display: grid;
+  grid-template-columns: 1.05fr .95fr;
+  gap: 36px;
+  align-items: center;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+}
+.phys-feature-row.reverse .phys-feature-media {
+  order: 2;
+}
+.phys-feature-media {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.phys-feature-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+  cursor: zoom-in;
+  transition: transform .45s var(--ease);
+}
+.phys-feature-media img:hover {
+  transform: scale(1.02);
+}
+.phys-feature-copy h3 {
+  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+  margin: 6px 0 12px;
+}
+.phys-feature-copy p {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  line-height: 1.75;
+  margin-bottom: 14px;
+}
+.phys-specs-table {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  overflow: hidden;
+}
+.phys-spec-row {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 20px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.phys-spec-row:last-child { border-bottom: 0; }
+.phys-spec-row:nth-child(even) { background: rgba(244, 236, 223, .38); }
+.phys-spec-label { font-weight: 800; color: var(--ink); }
+.phys-spec-val { color: var(--ink-soft); line-height: 1.6; }
+
+.phys-box-card {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 36px;
+  align-items: center;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 36px;
+}
+.phys-box-copy h2 {
+  font-size: clamp(1.6rem, 2.8vw, 2.2rem);
+  margin: 6px 0 16px;
+}
+.phys-box-media {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+.phys-box-media img {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: zoom-in;
+}
+
+@media (max-width: 860px) {
+  .phys-overview-banner, .phys-box-card { padding: 24px; }
+  .phys-feature-row, .phys-box-card { grid-template-columns: 1fr; gap: 22px; padding: 20px; }
+  .phys-feature-row.reverse .phys-feature-media { order: 0; }
+  .phys-spec-row { grid-template-columns: 1fr; gap: 4px; padding: 12px 16px; }
+  .spec-mini-list > div { grid-template-columns: 1fr; gap: 2px; }
+}

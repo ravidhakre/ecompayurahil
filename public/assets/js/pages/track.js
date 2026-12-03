@@ -40,8 +40,10 @@
     errorBox.hidden = true;
     result.hidden = false;
 
+    const isDigital = !order.is_physical && (String(order.address || '').toLowerCase().includes('digital') || String(order.city || '').toLowerCase() === 'digital');
+    const unitQty = order.items.reduce((sum, item) => sum + item.qty, 0);
     document.getElementById('trackOrderNo').textContent = order.order_no;
-    document.getElementById('trackPlaced').textContent = `Placed on ${dt(order.created_at)} · ${order.items.reduce((sum, item) => sum + item.qty, 0)} ebook(s)`;
+    document.getElementById('trackPlaced').textContent = `Placed on ${dt(order.created_at)} · ${unitQty} ${isDigital ? 'ebook(s)' : 'item(s)'}`;
     const badge = document.getElementById('trackStatus');
     badge.textContent = order.status_label;
     badge.className = `status-badge ${order.status}`;
@@ -71,7 +73,6 @@
         <span>Order total</span><span>${AG.money(order.total)}</span>
       </div>`;
 
-    const isDigital = String(order.address || '').toLowerCase().includes('digital') || String(order.city || '').toLowerCase() === 'digital';
     document.getElementById('trackAddress').innerHTML = isDigital
       ? `
       <strong>Customer details</strong><br>

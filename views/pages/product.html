@@ -14,19 +14,19 @@
       <div class="product-layout" id="productLayout">
         <div class="product-gallery">
           <div class="main-image" id="mainImage">
-            <img src="/assets/logo-mark.svg" alt="Loading product artwork" width="600" height="800" style="object-fit:contain;padding:15%">
+            <img src="/assets/logo-mark.svg" alt="Loading product artwork" width="600" height="800" decoding="async" fetchpriority="high" style="object-fit:contain;padding:15%">
             <span class="img-tag" id="imageTag">Front cover</span>
           </div>
           <div class="thumb-row" id="thumbRow"></div>
-          <p class="gallery-note">
+          <p class="gallery-note" id="galleryNote">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
-            Click any page to view it larger. Real pages from this book.
+            <span>Click any page to view it larger. Real pages from this book.</span>
           </p>
         </div>
 
         <div class="product-detail" id="productDetail">
           <span class="product-cat" id="productCategory">Loading…</span>
-          <h1 id="productTitle">Loading your next colouring book…</h1>
+          <h1 id="productTitle">Loading product…</h1>
           <div class="detail-rating">
             <span class="stars" id="productStars">★★★★★</span>
             <span id="productRating">4.8 · 0 reviews</span>
@@ -38,17 +38,26 @@
             <s id="productMrp">₹0</s>
             <span class="off-pill" id="productOff">Save 0%</span>
           </div>
-          <p class="tax-note">Inclusive of all taxes · Instant digital download (no shipping)</p>
-          <p class="detail-desc" id="productDesc">Loading the story behind this ebook…</p>
+          <p class="tax-note" id="taxNote">Inclusive of all taxes · Instant digital download (no shipping)</p>
+          <p class="detail-desc" id="productDesc">Loading product details…</p>
 
-          <div class="detail-highlights">
+          <div class="detail-highlights" id="detailHighlights">
             <div class="highlight"><span class="hi-icon" aria-hidden="true">▤</span><div><span>Pages</span><strong id="productPages">25 A4 pages</strong></div></div>
             <div class="highlight"><span class="hi-icon" aria-hidden="true">◷</span><div><span>Age group</span><strong id="productAge">8+ years</strong></div></div>
             <div class="highlight"><span class="hi-icon" aria-hidden="true">✦</span><div><span>Format</span><strong>300 DPI PDF</strong></div></div>
             <div class="highlight"><span class="hi-icon" aria-hidden="true">◐</span><div><span>License</span><strong>Personal print</strong></div></div>
           </div>
 
-          <div class="callout" style="margin:16px 0 0"><strong>Note:</strong> This is a digital downloadable PDF product. No physical book will be shipped. Print on standard A4 sheets.</div>
+          <div class="callout" id="digitalNoteCallout" style="margin:16px 0 0"><strong>Note:</strong> This is a digital downloadable PDF product. No physical book will be shipped. Print on standard A4 sheets.</div>
+
+          <div class="pincode-box" id="physicalPincodeBox" hidden style="margin:16px 0 0">
+            <label for="pincodeInput">Check delivery &amp; dispatch</label>
+            <form class="pincode-form" id="pincodeForm">
+              <input id="pincodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit PIN code (e.g. 282006)" aria-label="6-digit PIN code">
+              <button type="submit">Check</button>
+            </form>
+            <p class="pincode-result" id="pincodeResult" style="color:var(--success)">🚚 Free Express Delivery across India · Estimated 5–7 business days · 7-Day Returns</p>
+          </div>
 
           <div class="buy-row">
             <div class="qty-control" aria-label="Quantity">
@@ -68,14 +77,14 @@
             <span class="muted small" id="skuText"></span>
           </div>
 
-          <div class="service-row">
+          <div class="service-row" id="serviceRow">
             <span class="service-item">⚡ Instant Email &amp; Dashboard Access</span>
             <span class="service-item">🖨 Print on 100+ GSM Recommended</span>
             <span class="service-item">🔁 Lifetime Download Access</span>
             <span class="service-item">🔒 Secure Online Payments</span>
           </div>
 
-          <div class="accordion">
+          <div class="accordion" id="productAccordion">
             <details open>
               <summary>What makes this ebook special</summary>
               <div class="acc-body">
@@ -107,7 +116,7 @@
         </div>
       </div>
 
-      <section class="inside-section" aria-labelledby="insideHeading">
+      <section class="inside-section" id="insideSection" aria-labelledby="insideHeading">
         <div class="inside-header">
           <div>
             <span class="eyebrow">Look inside</span>
@@ -119,11 +128,13 @@
         <div class="inside-grid" id="insideGrid"></div>
       </section>
 
+      <section class="physical-showcase" id="physicalShowcase" hidden aria-label="Product overview and specifications"></section>
+
       <section class="section-tight" id="reviewsAnchor">
         <div class="section-head" style="margin-bottom:26px">
           <div>
             <span class="eyebrow">Honest words</span>
-            <h2 style="font-size:clamp(1.8rem,3vw,2.5rem)">From people who colour.</h2>
+            <h2 id="reviewsHeading" style="font-size:clamp(1.8rem,3vw,2.5rem)">From people who colour.</h2>
           </div>
           <div class="rating-summary" id="ratingSummary"></div>
         </div>
@@ -136,7 +147,7 @@
             <span class="eyebrow">Keep exploring</span>
             <h2 style="font-size:clamp(1.8rem,3vw,2.5rem)">You may also love.</h2>
           </div>
-          <a href="/shop" class="text-link">Browse all books →</a>
+          <a href="/shop" class="text-link" id="relatedLink">Browse all books →</a>
         </div>
         <div class="product-grid" id="relatedGrid"></div>
       </section>

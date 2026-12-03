@@ -134,16 +134,43 @@
     pagination.innerHTML = pages.join('');
   }
 
+  function updateShopHeader(data) {
+    const eyebrow = document.getElementById('shopEyebrow');
+    const heading = document.getElementById('shopHeading');
+    const lead = document.getElementById('shopLead');
+    const statLabel = document.getElementById('shopStatLabel');
+    const metaNote = document.getElementById('shopMetaNote');
+    const isDigitalRead = state.category === 'digital-read';
+
+    if (isDigitalRead) {
+      document.title = 'Digital Read — Arts Book';
+      if (eyebrow) eyebrow.textContent = 'Digital Read · Physical Devices';
+      if (heading) heading.innerHTML = 'Digital Read<br>collection.';
+      if (lead) lead.textContent = 'Flagship tablets and ultra-compact AI smart devices crafted for digital reading, sketching and everyday productivity. Free Express Shipping (5–7 Days) · 7-Day Returns.';
+      if (statLabel) statLabel.textContent = data.total === 1 ? 'device available' : 'devices available';
+      if (metaNote) metaNote.textContent = 'Physical delivery · Free Shipping (5–7 Days) · PayU & COD';
+    } else {
+      document.title = 'Shop — Arts Book';
+      if (eyebrow) eyebrow.textContent = 'The library';
+      if (heading) heading.innerHTML = 'Find your next<br>creative escape.';
+      if (lead) lead.textContent = 'Filter by collection, price or rating. Browse our instant-download printable colouring ebooks and Digital Read devices.';
+      if (statLabel) statLabel.textContent = data.total === 1 ? 'product in view' : 'products in view';
+      if (metaNote) metaNote.textContent = 'Printable ebooks (instant PDF) & Digital Read (free shipping)';
+    }
+  }
+
   function render(data) {
     total = data.total;
+    updateShopHeader(data);
     document.querySelectorAll('[data-total-books]').forEach((el) => {
       el.textContent = data.total;
     });
+    const unit = state.category === 'digital-read' ? 'products' : 'items';
     if (resultsCount) {
       resultsCount.textContent =
         data.total === 0
-          ? 'No books match these filters'
-          : `Showing ${(data.page - 1) * data.limit + 1}–${Math.min(data.total, data.page * data.limit)} of ${data.total} books`;
+          ? `No ${unit} match these filters`
+          : `Showing ${(data.page - 1) * data.limit + 1}–${Math.min(data.total, data.page * data.limit)} of ${data.total} ${unit}`;
     }
     if (!data.products.length) {
       grid.innerHTML = `

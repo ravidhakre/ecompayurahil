@@ -61,6 +61,7 @@
   }
 
   function paymentLabel(order) {
+    if (order.payment_method === 'cod') return 'Cash on Delivery (COD)';
     return `Online · PayU${order.payu_txnid ? ` · ${order.payu_txnid}` : ''}`;
   }
 
@@ -78,7 +79,7 @@
     stampEl.textContent = stamp.label;
     stampEl.className = `invoice-stamp ${stamp.cls}`.trim();
 
-    const isDigital = String(order.address || '').toLowerCase().includes('digital') || String(order.city || '').toLowerCase() === 'digital';
+    const isDigital = !order.is_physical && (String(order.address || '').toLowerCase().includes('digital') || String(order.city || '').toLowerCase() === 'digital');
     document.getElementById('invoiceCustomer').innerHTML = isDigital
       ? `
       <strong>${AG.esc(order.customer_name)}</strong><br>
@@ -106,7 +107,7 @@
         <tr>
           <td>
             <div class="item-name">${AG.esc(item.title)}</div>
-            <div class="item-sub">${AG.esc(item.slug)} · Printable colouring ebook (PDF)</div>
+            <div class="item-sub">${AG.esc(item.slug)} · ${item.product_type === 'physical' ? 'Physical product · Express Delivery (5–7 Days)' : 'Printable colouring ebook (PDF)'}</div>
           </td>
           <td class="num">${money(item.price)}</td>
           <td class="num">${item.qty}</td>
@@ -118,16 +119,23 @@
     document.getElementById('invoiceTotals').innerHTML = `
       <div class="row"><span>Subtotal</span><span>${money(order.subtotal)}</span></div>
       ${Number(order.discount) > 0 ? `<div class="row"><span>Coupon discount ${order.coupon_code ? `(${AG.esc(order.coupon_code)})` : ''}</span><span>− ${money(order.discount)}</span></div>` : ''}
-      <div class="row"><span>Delivery</span><span><strong style="color:var(--success)">Digital (Instant)</strong></span></div>
+      ${isDigital
+        ? `<div class="row"><span>Delivery</span><span><strong style="color:var(--success)">Digital (Instant)</strong></span></div>`
+        : `<div class="row"><span>Shipping</span><span>${Number(order.shipping) > 0 ? money(order.shipping) : '<strong style="color:var(--success)">FREE (5–7 Days)</strong>'}</span></div>`}
+      ${Number(order.cod_fee) > 0 ? `<div class="row"><span>COD handling fee</span><span>${money(order.cod_fee)}</span></div>` : ''}
       <div class="row total"><span>Total</span><span>${money(order.total)}</span></div>`;
 
     const paidNote = document.getElementById('invoicePaidNote');
     if (order.payment_status === 'paid') {
-      paidNote.innerHTML = `<p class="alert alert-success" style="margin-top:18px;display:block"><strong>Payment received.</strong> Thank you — your online payment of ${money(order.total)} has been confirmed. You can access your digital ebook from the order details and the email sent to you.</p>`;
+      paidNote.innerHTML = isDigital
+        ? `<p class="alert alert-success" style="margin-top:18px;display:block"><strong>Payment received.</strong> Thank you — your online payment of ${money(order.total)} has been confirmed. You can access your digital ebook from the order details and the email sent to you.</p>`
+        : `<p class="alert alert-success" style="margin-top:18px;display:block"><strong>Payment received.</strong> Thank you — your online payment of ${money(order.total)} has been confirmed. Your order will be packed and shipped to your address within 5–7 business days.</p>`;
     } else if (order.status === 'cancelled') {
       paidNote.innerHTML = '<p class="alert alert-error" style="margin-top:18px;display:block"><strong>This order was cancelled.</strong> If money was deducted and your order qualifies, it will be refunded to the original payment method as per our refund policy.</p>';
+    } else if (order.payment_method === 'cod') {
+      paidNote.innerHTML = `<p class="alert alert-success" style="margin-top:18px;display:block"><strong>Cash on Delivery confirmed.</strong> Please keep ${money(order.total)} ready at delivery. Your shipment will arrive in 5–7 business days.</p>`;
     } else {
-      paidNote.innerHTML = `<p class="alert alert-info" style="margin-top:18px;display:block"><strong>Payment pending.</strong> <a href="/payment?order=${encodeURIComponent(order.order_no)}&key=${encodeURIComponent(key)}">Complete your secure payment to get instant digital access →</a></p>`;
+      paidNote.innerHTML = `<p class="alert alert-info" style="margin-top:18px;display:block"><strong>Payment pending.</strong> <a href="/payment?order=${encodeURIComponent(order.order_no)}&key=${encodeURIComponent(key)}">Complete your secure payment via PayU →</a></p>`;
     }
 
     document.getElementById('receiptTimeline').innerHTML = order.timeline

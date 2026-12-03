@@ -132,6 +132,9 @@
 
   async function loadProducts() {
     const calls = [
+      AG.api('/api/products?category=digital-read&limit=4').then((data) => {
+        renderGrid('digitalReadGrid', data.products);
+      }),
       AG.api('/api/products?sort=curated&limit=8').then((data) => {
         renderGrid('featuredGrid', data.products.slice(0, 8));
         document.querySelectorAll('[data-total-books]').forEach((el) => {
@@ -146,7 +149,7 @@
       }),
     ];
     const results = await Promise.allSettled(calls);
-    const ids = ['featuredGrid', 'bestsellerGrid', 'newGrid'];
+    const ids = ['digitalReadGrid', 'featuredGrid', 'bestsellerGrid', 'newGrid'];
     results.forEach((result, i) => {
       if (result.status === 'rejected') gridError(ids[i]);
     });
